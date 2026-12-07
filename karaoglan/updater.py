@@ -41,7 +41,8 @@ try:
  target=os.path.join(root,"karaoglan"); backup=os.path.join(root,".karaoglan-update-backup")
  if os.path.exists(backup):shutil.rmtree(backup)
  if os.path.exists(target):shutil.copytree(target,backup)
- shutil.copytree(package,target,dirs_exist_ok=True)
+ if os.path.exists(target):shutil.rmtree(target)
+ shutil.copytree(package,target)
  reqsrc=os.path.join(source,"requirements.txt")
  if os.path.isfile(reqsrc):
   shutil.copy2(reqsrc,os.path.join(root,"requirements.txt"))
