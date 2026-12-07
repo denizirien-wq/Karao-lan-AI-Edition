@@ -71,7 +71,7 @@ python -m pip install -r requirements.txt
 python -m karaoglan.app
 ```
 
-Masaüstü karakterini **👩‍💼 Boa Hancock karakteri** düğmesiyle açıp kapatabilirsiniz.
+Masaüstü karakterini **👩‍💼 karakteri** düğmesiyle açıp kapatabilirsiniz.
 
 
 ## v0.3.1 – Türkçe ses düzeltmesi
@@ -118,7 +118,7 @@ Başlatmak için `requirements.txt` dosyasını güncelleyin, uygulamayı açın
 Model: `gemini-3.1-flash-live-preview` (Gemini Developer API / Live API). Live model kimliğini `settings.json` içindeki `models.gemini_live` alanından değiştirebilirsiniz.
 
 
-## v0.3.6 – Boa Hancock masaüstü arayüz yenilemesi
+## v0.3.6 – k masaüstü arayüz yenilemesi
 - v0.3.5 Gemini Live 404 düzeltme sürümünün modüler PySide6 mimarisi temel alındı.
 - Eski karakter portresi, siyah takım elbiseli Boa Hancock sekreter portresiyle değiştirildi.
 - Ana pencere; sol karakter/menü paneli, sağ sohbet alanı ve canlı CPU/RAM/Disk göstergeleriyle yenilendi.
