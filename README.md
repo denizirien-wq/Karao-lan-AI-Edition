@@ -132,3 +132,11 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Model, Groq Chat Completions uç noktası üzerinden çağrılır ve araç/fonksiyon çağrılarını destekler.
 - Daha önce varsayılan `llama-3.3-70b-versatile` modelini kaydetmiş eski `settings.json` dosyaları otomatik olarak GPT-OSS 20B'ye yükseltilir. Kullanıcının farklı bir özel model seçimi korunur.
 - Gemini Live ses oturumu ayrı çalışır; bu değişiklik Gemini Live modelini Groq'a dönüştürmez.
+
+## Uygulama içinden otomatik güncelleme
+- Ana penceredeki **⬆ Güncellemeleri denetle** düğmesi GitHub'daki `main` dalını kontrol eder.
+- Yeni sürüm bulunursa onayından sonra kaynak kodu otomatik indirir, uygulama paketini günceller ve gerekli Python paketlerini kurmayı dener.
+- Güncelleme sırasında uygulama kapanır ve yeni sürüm otomatik yeniden başlatılır.
+- Kişisel ayarlar ve yerel hafıza `~/.karaoglan` klasöründe tutulduğu için güncellemede silinmez.
+- Güncelleme kayıtları proje klasöründeki `karaoglan-update.log` dosyasına yazılır.
+- Bu güncelleyici, README'deki gibi kaynak kod klasöründen `python -m karaoglan.app` komutuyla çalışan kurulum içindir; tek dosyalı/ paketlenmiş EXE dağıtımını henüz güncellemez.
