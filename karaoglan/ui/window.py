@@ -69,6 +69,7 @@ class MainWindow(QMainWindow):
             self.character = "hancock"
         self.avatar.set_character(self.character)
         self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.character_btn.clicked.connect(self.toggle_character)
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
@@ -89,7 +90,7 @@ class MainWindow(QMainWindow):
         menu.addAction(hide_action)
         self.tray = QSystemTrayIcon(self.style().standardIcon(QStyle.SP_ComputerIcon), self)
         self.tray.activated.connect(lambda *_: self.show()); self.tray.show()
-        self.add("Karaoğlan: Merhaba. Boa Hancock sekreter modundayım. Size nasıl yardımcı olabilirim? 💗")
+        self.add("Karaoğlan: Merhaba. " + ("Hancock" if self.character == "hancock" else "Benyamin") + " sekreter modundayım. Size nasıl yardımcı olabilirim? 💗")
 
 
     @Slot()
@@ -192,6 +193,7 @@ class MainWindow(QMainWindow):
         self.character_settings.setValue("character", self.character)
         self.avatar.set_character(self.character)
         self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.add("Karakter değiştirildi: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
 
     def toggle_avatar(self) -> None:
