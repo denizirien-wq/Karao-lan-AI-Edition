@@ -203,7 +203,10 @@ class MainWindow(QMainWindow):
     def _ask_async(self, text: str) -> None:
         self.add(f"Sen: {text}"); self._set_busy(True); self.avatar.set_state("thinking")
         def work():
-            answer = self.assistant.handle(text)
+            try:
+                answer = self.assistant.handle(text)
+            except Exception as exc:
+                answer = f"Karaoğlan hata verdi: {type(exc).__name__}: {exc}"
             self.bridge.reply.emit(answer)
         threading.Thread(target=work, daemon=True).start()
 
@@ -227,7 +230,11 @@ class MainWindow(QMainWindow):
             if not text:
                 self.bridge.reply.emit(""); return
             self.bridge.info.emit(f"Sen (ses): {text}")
-            self.bridge.reply.emit(self.assistant.handle(text))
+            try:
+                answer = self.assistant.handle(text)
+            except Exception as exc:
+                answer = f"Karaoğlan hata verdi: {type(exc).__name__}: {exc}"
+            self.bridge.reply.emit(answer)
         threading.Thread(target=work, daemon=True).start()
 
     @Slot()
