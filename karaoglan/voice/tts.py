@@ -2,11 +2,11 @@ from __future__ import annotations
 import asyncio, os, subprocess, tempfile, time
 
 
-def _edge_tts(text: str) -> None:
+def _edge_tts(text: str, voice: str | None = None) -> None:
     """Ücretsiz Edge çevrimiçi TTS; varsayılan Türkçe kadın sesi."""
     import edge_tts
     import pygame
-    voice = os.environ.get("KARAOGLAN_TTS_VOICE", "tr-TR-EmelNeural")
+    voice = voice or os.environ.get("KARAOGLAN_TTS_VOICE", "tr-TR-EmelNeural")
     fd, out = tempfile.mkstemp(prefix="karaoglan_", suffix=".mp3")
     os.close(fd)
     async def create():
@@ -50,12 +50,13 @@ $synth.Dispose()
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], env={**os.environ, "KARAOGLAN_TEXT": text}, check=True, timeout=60)
 
 
-def speak(text: str, piper_fn=None, system_fn=None, edge_fn=None) -> bool:
+def speak(text: str, piper_fn=None, system_fn=None, edge_fn=None, voice: str | None = None) -> bool:
     global LAST_TTS_ERROR
     errors = []
     # Entegre edilmiş test fonksiyonları verilmişse dış ağa çıkma.
     if edge_fn is not None or (piper_fn is None and system_fn is None):
-        order = (edge_fn or _edge_tts, piper_fn or _piper, system_fn or _system_voice)
+        edge_speaker = edge_fn or (lambda value: _edge_tts(value, voice))
+        order = (edge_speaker, piper_fn or _piper, system_fn or _system_voice)
     else:
         order = (piper_fn or _piper, system_fn or _system_voice)
     for fn in order:
