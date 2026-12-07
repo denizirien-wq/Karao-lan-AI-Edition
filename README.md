@@ -140,3 +140,13 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Kişisel ayarlar ve yerel hafıza `~/.karaoglan` klasöründe tutulduğu için güncellemede silinmez.
 - Güncelleme kayıtları proje klasöründeki `karaoglan-update.log` dosyasına yazılır.
 - Bu güncelleyici, README'deki gibi kaynak kod klasöründen `python -m karaoglan.app` komutuyla çalışan kurulum içindir; tek dosyalı/ paketlenmiş EXE dağıtımını henüz güncellemez.
+
+## Hancock ve Benyamin karakterleri
+- Arayüzdeki **Karakter** düğmesiyle Hancock ve Benyamin arasında geçiş yapılır; seçim Windows kullanıcı ayarlarında saklanır.
+- Hancock için mevcut `boa_secretary.png` portresi kullanılır. Benyamin için şimdilik uygulama içinde çizilen anime tarzı bir avatar kullanılır.
+- Edge TTS kullanılırken Hancock Türkçe Emel, Benyamin Türkçe Ahmet sesiyle konuşur.
+
+## Bilgisayar uyku komutları
+- Yazılı veya mikrofondan algılanan **"Karaoğlan uyu"** / **"Bilgisayarı uykuya al"** komutu, onay penceresinden sonra Windows'u uykuya alır.
+- Uyku sırasında uygulama ve mikrofon komut dinleyemez. Bilgisayarı güç düğmesi veya Windows'un desteklediği klavye/fare ile uyandırın.
+- Bilgisayar uyandıktan sonra uygulama çalışmaya devam ediyorsa **"Karaoğlan uyan"** komutuna yanıt verir. Bu komut donanımsal uyandırma yerine geçmez.
