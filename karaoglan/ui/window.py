@@ -1,9 +1,9 @@
 from __future__ import annotations
 import os, queue, threading, sys
 from pathlib import Path
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import QObject, Signal, Slot, QSettings
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QSettings,
+from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
                                QPushButton, QHBoxLayout, QVBoxLayout, QWidget, QSystemTrayIcon, QStyle)
 from karaoglan.voice import stt, tts
 from karaoglan.tools import power
