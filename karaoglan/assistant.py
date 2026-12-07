@@ -1,6 +1,6 @@
 from __future__ import annotations
 from typing import Callable
-from karaoglan.brain.base import Message, AllProvidersFailed
+from karaoglan.brain.base import Message, AllProvidersFailed, ToolCall
 from karaoglan.tools.registry import ToolRegistry
 from karaoglan.memory import MemoryStore
 
@@ -17,6 +17,12 @@ class Assistant:
     def handle(self, text: str) -> str:
         if not text.strip():
             return ""
+        normalized = " ".join(text.casefold().replace(",", " ").replace(".", " ").split())
+        if normalized in {"uyu", "karaoğlan uyu", "karaoglan uyu", "bilgisayarı uyu", "bilgisayarı uykuya al", "pc uykuya al"}:
+            result = self.registry.run(ToolCall("guc_islemi", {"islem": "sleep"}), self.confirm)
+            return result.text
+        if normalized in {"uyan", "karaoğlan uyan", "karaoglan uyan", "bilgisayarı uyandır", "pc yi uyandır"}:
+            return "Buradayım. Bilgisayar uyku modundaysa önce güç düğmesi veya desteklenen klavye/fare ile uyandırmalısın; uyku sırasında mikrofonum çalışamaz."
         command = text.strip()
         lower = command.casefold()
         if lower.startswith("bunu hatırla:") or lower.startswith("bunu hatirla:"):
