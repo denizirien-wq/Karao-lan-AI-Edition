@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from PySide6.QtCore import Qt, QTimer, QPoint, Signal
-from PySide6.QtGui import QColor, QPainter, QPen, QBrush, QFont, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen, QFont, QPixmap
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
 
 
@@ -21,7 +21,9 @@ class DesktopAvatar(QWidget):
         self.ram = 0
         self._tick = 0
         self._drag_pos: QPoint | None = None
-        self.portrait = QPixmap(str(__import__('pathlib').Path(__file__).with_name('boa_secretary.png')))
+        self._base = __import__('pathlib').Path(__file__).parent
+        self.portraits = {'hancock': QPixmap(str(self._base / 'boa_secretary.png')), 'benyamin': QPixmap(str(self._base / 'benyamin.svg'))}
+        self.portrait = self.portraits['hancock']
         self.status = QLabel("HAZIR • SİZİ DİNLİYORUM", self)
         self.status.setGeometry(12, 374, 246, 27)
         self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -40,6 +42,7 @@ class DesktopAvatar(QWidget):
 
     def set_character(self, character: str):
         self.character = character if character in {"hancock", "benyamin"} else "hancock"
+        self.portrait = self.portraits[self.character]
         self.update()
 
     def set_state(self, state: str):
@@ -70,22 +73,10 @@ class DesktopAvatar(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(220, 80, 230, int(18 + 22 * pulse)))
         p.drawEllipse(8, 5, 254, 365)
-        if self.character == "hancock" and not self.portrait.isNull():
-            target = self.portrait.scaled(260, 368, Qt.AspectRatioMode.KeepAspectRatio,
-                                          Qt.TransformationMode.SmoothTransformation)
+        if not self.portrait.isNull():
+            target = self.portrait.scaled(260, 368, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             x = (self.width() - target.width()) // 2
             p.drawPixmap(x, 0, target)
-        elif self.character == "benyamin":
-            # Benyamin: çizilmiş, dosya gerektirmeyen anime tarzı erkek avatar.
-            p.setPen(QPen(QColor(245, 190, 255, 230), 2))
-            p.setBrush(QColor(28, 20, 43, 235)); p.drawRoundedRect(43, 24, 184, 330, 65, 65)
-            p.setBrush(QColor(35, 25, 34)); p.drawEllipse(62, 42, 146, 150)
-            p.setBrush(QColor(238, 190, 157)); p.drawEllipse(82, 65, 106, 125)
-            p.setBrush(QColor(35, 25, 34)); p.drawPolygon([QPoint(80,105), QPoint(75,65), QPoint(111,36), QPoint(178,49), QPoint(199,96), QPoint(174,82), QPoint(151,94), QPoint(130,72), QPoint(105,103)])
-            p.setPen(QPen(QColor(55, 35, 45), 3)); p.drawLine(105, 120, 121, 120); p.drawLine(151, 120, 167, 120)
-            p.setPen(QPen(QColor(160, 70, 110), 2)); p.drawArc(124, 145, 25, 12, 200*16, 140*16)
-            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(34, 31, 49)); p.drawRoundedRect(74, 190, 122, 153, 32, 32)
-            p.setBrush(QColor(210, 90, 210, 210)); p.drawPolygon([QPoint(133, 194), QPoint(116, 227), QPoint(133, 250), QPoint(151, 227)])
         # Konuşma sırasında karakterin yanında küçük ses ışığı
         if self.state == "speaking":
             p.setPen(QPen(QColor(255, 125, 230, int(100 + 120 * pulse)), 3))
