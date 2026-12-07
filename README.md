@@ -150,3 +150,12 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Yazılı veya mikrofondan algılanan **"Karaoğlan uyu"** / **"Bilgisayarı uykuya al"** komutu, onay penceresinden sonra Windows'u uykuya alır.
 - Uyku sırasında uygulama ve mikrofon komut dinleyemez. Bilgisayarı güç düğmesi veya Windows'un desteklediği klavye/fare ile uyandırın.
 - Bilgisayar uyandıktan sonra uygulama çalışmaya devam ediyorsa **"Karaoğlan uyan"** komutuna yanıt verir. Bu komut donanımsal uyandırma yerine geçmez.
+
+
+## v0.3.7 – Neon HUD ve karakter portreleri
+- Ana pencere koyu neon HUD düzenine geçirildi; sohbet alanı, karakter portresi ve hızlı komutlar ayrı panellerde gösterilir.
+- Hancock portresi korunur. Benyamin için sarı saçlı, göz bantlı, takım elbiseli özgün anime portresi eklendi.
+- Masaüstü avatarı da seçilen Hancock/Benyamin portresini kullanır; seçim kalıcıdır.
+- Bilgisayarı uyutma, uyanma hakkında bilgi ve güvenli optimizasyon isteği için hızlı işlem düğmeleri eklendi.
+- Uyku düğmesi mevcut onay mekanizmasını kullanır. Windows uyku durumundayken uygulama mikrofonla komut alamaz; fiziksel güç düğmesi veya desteklenen klavye/fare ile uyandırılmalıdır.
+- Görsel düzen ve düğmeler kaynak kodunda eklendi; gerçek Windows cihazında arayüz, SVG çizimi, ses ve uyku davranışı ayrıca test edilmelidir.
