@@ -1,5 +1,6 @@
 from __future__ import annotations
-import queue, threading
+import os, queue, threading, sys
+from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
@@ -10,6 +11,7 @@ from karaoglan.ui.avatar import DesktopAvatar
 from karaoglan.ui import private_mode
 from karaoglan.voice.gemini_live import GeminiLiveSession, GeminiLiveError
 from karaoglan.config import get_secret, load_settings
+from karaoglan import updater
 
 class Bridge(QObject):
     """Arka plan iş parçacığı ile arayüz arasındaki köprü."""
@@ -17,6 +19,7 @@ class Bridge(QObject):
     reply = Signal(str)
     info = Signal(str)
     live_text = Signal(str)
+    update_available = Signal(str, str)
     def __init__(self):
         super().__init__()
         self._answers: queue.Queue[bool] = queue.Queue()
@@ -49,11 +52,14 @@ class MainWindow(QMainWindow):
         self.input = QLineEdit(placeholderText="Karaoğlan'a yaz veya 🎙 Konuş'a bas...")
         self.send_btn, self.talk_btn = QPushButton("Gönder"), QPushButton("🎙 Konuş (5 sn)")
         self.live_btn = QPushButton("🔴 Gemini Live Başlat")
+        self.update_btn = QPushButton("⬆ Güncellemeleri denetle")
         self.avatar_btn = QPushButton("👩‍💼 Boa Hancock karakteri")
-        row = QHBoxLayout(); row.addWidget(self.input, 1); row.addWidget(self.send_btn); row.addWidget(self.talk_btn); row.addWidget(self.live_btn); row.addWidget(self.avatar_btn)
+        row = QHBoxLayout(); row.addWidget(self.input, 1); row.addWidget(self.send_btn); row.addWidget(self.talk_btn); row.addWidget(self.live_btn); row.addWidget(self.avatar_btn); row.addWidget(self.update_btn)
         root = QWidget(); lay = QVBoxLayout(root); lay.addWidget(self.log, 1); lay.addLayout(row); self.setCentralWidget(root)
         self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send); self.talk_btn.clicked.connect(self.on_talk)
         self.live_btn.clicked.connect(self.toggle_live_mode)
+        self.update_btn.clicked.connect(self.check_updates)
+        bridge.update_available.connect(self.on_update_available)
         self.avatar = DesktopAvatar()
         self.avatar_btn.clicked.connect(self.toggle_avatar)
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
@@ -76,6 +82,42 @@ class MainWindow(QMainWindow):
         self.tray = QSystemTrayIcon(self.style().standardIcon(QStyle.SP_ComputerIcon), self)
         self.tray.activated.connect(lambda *_: self.show()); self.tray.show()
         self.add("Karaoğlan: Merhaba. Boa Hancock sekreter modundayım. Size nasıl yardımcı olabilirim? 💗")
+
+
+    @Slot()
+    def check_updates(self) -> None:
+        self.update_btn.setEnabled(False)
+        self.update_btn.setText("⏳ Kontrol ediliyor...")
+        root = Path(__file__).resolve().parents[2]
+        def work():
+            try:
+                available, sha, message = updater.check_for_updates(root)
+                if available:
+                    self.bridge.update_available.emit(sha, message)
+                else:
+                    self.bridge.info.emit(message)
+            except Exception as exc:
+                self.bridge.info.emit(f"Güncelleme kontrolü başarısız: {exc}")
+            finally:
+                self.bridge.info.emit("__update_check_finished__")
+        threading.Thread(target=work, daemon=True).start()
+
+    @Slot(str, str)
+    def on_update_available(self, sha: str, message: str) -> None:
+        answer = QMessageBox.question(
+            self, "Karaoğlan güncellemesi",
+            message + "\\n\\nGüncelleme otomatik indirilecek ve kurulacak. Uygulama kapanıp yeni sürümle yeniden açılacak. Devam edilsin mi?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
+        )
+        if answer != QMessageBox.Yes:
+            return
+        root = Path(__file__).resolve().parents[2]
+        try:
+            updater.start_update(root, sha, os.getpid(), sys.executable)
+            self.add("Güncelleme başlatıldı. Karaoğlan kapanıp yeni sürümle yeniden açılacak.")
+            self.close()
+        except Exception as exc:
+            QMessageBox.critical(self, "Güncelleme başlatılamadı", str(exc))
 
     def toggle_private_mode(self) -> None:
         if self.private_mode:
@@ -146,6 +188,9 @@ class MainWindow(QMainWindow):
             self.avatar.show(); self.avatar_btn.setText("Karakteri gizle")
 
     def add(self, text: str) -> None:
+        if text == "__update_check_finished__":
+            self.update_btn.setEnabled(True); self.update_btn.setText("⬆ Güncellemeleri denetle")
+            return
         if text == "__speech_finished__":
             self.avatar.set_state("idle")
             return
