@@ -15,6 +15,7 @@ class DesktopAvatar(QWidget):
                          Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setFixedSize(270, 440)
+        self.character = "hancock"
         self.state = "idle"
         self.cpu = 0
         self.ram = 0
@@ -36,6 +37,10 @@ class DesktopAvatar(QWidget):
         self.stats_timer.timeout.connect(self._refresh_stats)
         self.stats_timer.start(2000)
         self._refresh_stats()
+
+    def set_character(self, character: str):
+        self.character = character if character in {"hancock", "benyamin"} else "hancock"
+        self.update()
 
     def set_state(self, state: str):
         self.state = state if state in {"idle", "listening", "thinking", "speaking"} else "idle"
@@ -65,11 +70,22 @@ class DesktopAvatar(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(220, 80, 230, int(18 + 22 * pulse)))
         p.drawEllipse(8, 5, 254, 365)
-        if not self.portrait.isNull():
+        if self.character == "hancock" and not self.portrait.isNull():
             target = self.portrait.scaled(260, 368, Qt.AspectRatioMode.KeepAspectRatio,
                                           Qt.TransformationMode.SmoothTransformation)
             x = (self.width() - target.width()) // 2
             p.drawPixmap(x, 0, target)
+        elif self.character == "benyamin":
+            # Benyamin: çizilmiş, dosya gerektirmeyen anime tarzı erkek avatar.
+            p.setPen(QPen(QColor(245, 190, 255, 230), 2))
+            p.setBrush(QColor(28, 20, 43, 235)); p.drawRoundedRect(43, 24, 184, 330, 65, 65)
+            p.setBrush(QColor(35, 25, 34)); p.drawEllipse(62, 42, 146, 150)
+            p.setBrush(QColor(238, 190, 157)); p.drawEllipse(82, 65, 106, 125)
+            p.setBrush(QColor(35, 25, 34)); p.drawPolygon([QPoint(80,105), QPoint(75,65), QPoint(111,36), QPoint(178,49), QPoint(199,96), QPoint(174,82), QPoint(151,94), QPoint(130,72), QPoint(105,103)])
+            p.setPen(QPen(QColor(55, 35, 45), 3)); p.drawLine(105, 120, 121, 120); p.drawLine(151, 120, 167, 120)
+            p.setPen(QPen(QColor(160, 70, 110), 2)); p.drawArc(124, 145, 25, 12, 200*16, 140*16)
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(34, 31, 49)); p.drawRoundedRect(74, 190, 122, 153, 32, 32)
+            p.setBrush(QColor(210, 90, 210, 210)); p.drawPolygon([QPoint(133, 194), QPoint(116, 227), QPoint(133, 250), QPoint(151, 227)])
         # Konuşma sırasında karakterin yanında küçük ses ışığı
         if self.state == "speaking":
             p.setPen(QPen(QColor(255, 125, 230, int(100 + 120 * pulse)), 3))
@@ -77,7 +93,7 @@ class DesktopAvatar(QWidget):
             p.drawArc(232, 80, 30, 90, 70 * 16, 220 * 16)
         p.setPen(QPen(QColor(255, 160, 235, 210), 1))
         p.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-        p.drawText(0, 370, 270, 18, Qt.AlignmentFlag.AlignCenter, "HUNHAX • KARAOĞLAN / SEKRETER")
+        p.drawText(0, 370, 270, 18, Qt.AlignmentFlag.AlignCenter, ("HUNHAX • HANCOCK" if self.character == "hancock" else "HUNHAX • BENYAMİN"))
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
