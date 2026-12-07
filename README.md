@@ -1,4 +1,4 @@
-# HUNHAX KARAOĞLAN AI v0.3 – Boa Hancock Secretary Edition
+# HUNHAX KARAOĞLAN AI v0.3 – anime Secretary Edition
 
 Windows için modüler masaüstü asistanı. v0.1 araçları korunmuş; v0.2 ile şeffaf, sürüklenebilir masaüstü karakter katmanı ve canlı CPU/RAM göstergesi eklenmiştir.
 
