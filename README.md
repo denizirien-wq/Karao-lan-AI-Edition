@@ -55,7 +55,7 @@ Bu sürümde iki sağlayıcı da başarısız olduğunda asistan genel mesajın 
 Güncelleme: ZIP'i yeni bir klasöre çıkarın, o klasörde `python -m pip install -r requirements.txt` çalıştırın ve `python -m karaoglan.app` ile başlatın. Eski klasördeki `karaoglan` paketini çalıştırmadığınızdan emin olun.
 
 
-## v0.3 – Boa Hancock Sekreter Modu
+## v0.3 –  Sekreter Modu
 - Masaüstü karakteri, siyah takım elbiseli anime sekreter portresiyle yenilendi.
 - Karakter penceresi büyütüldü; sürüklenebilir ve şeffaf masaüstü katmanı olarak çalışır.
 - Durumlar: hazır, dinliyor, düşünüyor, konuşuyor. Konuşma animasyonu görsel temsildir; gerçek dudak senkronizasyonu değildir.
@@ -71,7 +71,7 @@ python -m pip install -r requirements.txt
 python -m karaoglan.app
 ```
 
-Masaüstü karakterini **👩‍💼 Boa Hancock karakteri** düğmesiyle açıp kapatabilirsiniz.
+Masaüstü karakterini **👩‍💼  karakteri** düğmesiyle açıp kapatabilirsiniz.
 
 
 ## v0.3.1 – Türkçe ses düzeltmesi
