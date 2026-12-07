@@ -3,7 +3,7 @@ import os, queue, threading, sys
 from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
+from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QSettings,
                                QPushButton, QHBoxLayout, QVBoxLayout, QWidget, QSystemTrayIcon, QStyle)
 from karaoglan.voice import stt, tts
 from karaoglan.tools import power
@@ -53,8 +53,9 @@ class MainWindow(QMainWindow):
         self.send_btn, self.talk_btn = QPushButton("Gönder"), QPushButton("🎙 Konuş (5 sn)")
         self.live_btn = QPushButton("🔴 Gemini Live Başlat")
         self.update_btn = QPushButton("⬆ Güncellemeleri denetle")
-        self.avatar_btn = QPushButton("👩‍💼 Boa Hancock karakteri")
-        row = QHBoxLayout(); row.addWidget(self.input, 1); row.addWidget(self.send_btn); row.addWidget(self.talk_btn); row.addWidget(self.live_btn); row.addWidget(self.avatar_btn); row.addWidget(self.update_btn)
+        self.avatar_btn = QPushButton("👩 Hancock")
+        self.character_btn = QPushButton("Karakter: Hancock")
+        row = QHBoxLayout(); row.addWidget(self.input, 1); row.addWidget(self.send_btn); row.addWidget(self.talk_btn); row.addWidget(self.live_btn); row.addWidget(self.avatar_btn); row.addWidget(self.character_btn); row.addWidget(self.update_btn)
         root = QWidget(); lay = QVBoxLayout(root); lay.addWidget(self.log, 1); lay.addLayout(row); self.setCentralWidget(root)
         self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send); self.talk_btn.clicked.connect(self.on_talk)
         self.live_btn.clicked.connect(self.toggle_live_mode)
@@ -62,6 +63,13 @@ class MainWindow(QMainWindow):
         bridge.update_available.connect(self.on_update_available)
         self.avatar = DesktopAvatar()
         self.avatar_btn.clicked.connect(self.toggle_avatar)
+        self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
+        self.character = self.character_settings.value("character", "hancock")
+        if self.character not in ("hancock", "benyamin"):
+            self.character = "hancock"
+        self.avatar.set_character(self.character)
+        self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self.character_btn.clicked.connect(self.toggle_character)
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
         act = QAction("Sesli şifre belirle...", self); act.triggered.connect(self.on_set_passphrase); menu.addAction(act)
@@ -179,9 +187,16 @@ class MainWindow(QMainWindow):
             self.raise_()
             self.activateWindow()
 
+    def toggle_character(self) -> None:
+        self.character = "benyamin" if self.character == "hancock" else "hancock"
+        self.character_settings.setValue("character", self.character)
+        self.avatar.set_character(self.character)
+        self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self.add("Karakter değiştirildi: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+
     def toggle_avatar(self) -> None:
         if self.avatar.isVisible():
-            self.avatar.hide(); self.avatar_btn.setText("👩‍💼 Boa Hancock karakteri")
+            self.avatar.hide(); self.avatar_btn.setText("👩 Hancock")
         else:
             self.avatar.move(self.screen().availableGeometry().right() - self.avatar.width() - 24,
                              self.screen().availableGeometry().bottom() - self.avatar.height() - 24)
@@ -283,7 +298,8 @@ class MainWindow(QMainWindow):
             self.add(f"Karaoğlan: {answer}")
             self.avatar.set_state("speaking")
             def speak_and_reset():
-                ok = tts.speak(answer)
+                voice = 'tr-TR-EmelNeural' if self.character == 'hancock' else 'tr-TR-AhmetNeural'
+                ok = tts.speak(answer, voice=voice)
                 if not ok:
                     self.bridge.info.emit("Türkçe ses üretilemedi: " + (tts.LAST_TTS_ERROR or "Türkçe ses paketi bulunamadı."))
                 self.bridge.info.emit("__speech_finished__")
