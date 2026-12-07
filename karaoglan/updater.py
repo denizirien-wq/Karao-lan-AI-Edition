@@ -21,7 +21,7 @@ def start_update(root: Path, commit_sha: str, parent_pid: int, python_exe: str):
 root,commit,pid,python=sys.argv[1],sys.argv[2],int(sys.argv[3]),sys.argv[4]
 logfile=os.path.join(root,"karaoglan-update.log")
 def log(s):
- with open(logfile,"a",encoding="utf-8") as f:f.write(s+"\\n")
+ with open(logfile,"a",encoding="utf-8") as f:f.write(s+"\n")
 def get(url):
  req=urllib.request.Request(url,headers={"Accept":"application/vnd.github+json","User-Agent":"HUNHAX-Karaoglan-Updater"})
  with urllib.request.urlopen(req,timeout=60) as r:return r.read()
@@ -48,7 +48,7 @@ try:
   shutil.copy2(reqsrc,os.path.join(root,"requirements.txt"))
   result=subprocess.run([python,"-m","pip","install","-r",os.path.join(root,"requirements.txt")],cwd=root,capture_output=True,text=True)
   if result.returncode:log("Paket kurulum uyarısı: "+(result.stderr or result.stdout)[-2500:])
- open(os.path.join(root,".karaoglan_commit"),"w",encoding="utf-8").write(commit+"\\n")
+ open(os.path.join(root,".karaoglan_commit"),"w",encoding="utf-8").write(commit+"\n")
  log("Güncelleme tamamlandı: "+commit)
  subprocess.Popen([python,"-m","karaoglan.app"],cwd=root,close_fds=True)
 except Exception as e:
