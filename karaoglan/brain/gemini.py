@@ -1,5 +1,5 @@
 from __future__ import annotations
-from .base import Message, ToolSpec, ToolCall, Reply, ProviderError, SYSTEM_PROMPT, tool_text, http_post_json
+from .base import Message, ToolSpec, ToolCall, Reply, ProviderError, SYSTEM_PROMPT, system_prompt_for, conversation_messages, tool_text, http_post_json
 
 class GeminiProvider:
     name = "gemini"
@@ -8,8 +8,8 @@ class GeminiProvider:
     def complete(self, messages: list[Message], tools: list[ToolSpec]) -> Reply:
         if not self.api_key:
             raise ProviderError("Gemini API anahtarı yok")
-        body = {"systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                "contents": [{"role": "model" if m.role == "assistant" else "user", "parts": [{"text": tool_text(m)}]} for m in messages]}
+        body = {"systemInstruction": {"parts": [{"text": system_prompt_for(messages)}]},
+                "contents": [{"role": "model" if m.role == "assistant" else "user", "parts": [{"text": tool_text(m)}]} for m in conversation_messages(messages)]}
         if tools:
             decl = []
             for t in tools:
