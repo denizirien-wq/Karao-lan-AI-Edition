@@ -5,7 +5,7 @@ Windows için modüler masaüstü asistanı. v0.1 araçları korunmuş; v0.2 ile
 ## Özellikler
 - PySide6 masaüstü arayüzü ve sistem tepsisi
 - Yazılı komut ve 5 saniyelik ses kaydıyla konuşma
-- Gemini/Groq sağlayıcı yönlendirmesi (API anahtarı gerektirir); varsayılan Groq sohbet modeli `openai/gpt-oss-20b`
+- Gemini kullanıcıyla konuşur ve ses üretir; Groq yalnızca arka planda araç/işlem planlar. Her iki API anahtarı gerekir.
 - Mevcut Windows uygulama, sistem, ağ ve cihaz araçları
 - Onay gerektiren işlemler ve sesli parola doğrulaması
 - Yeni: animasyonlu 2D masaüstü karakteri; dinliyor/düşünüyor/konuşuyor durumları
