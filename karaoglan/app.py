@@ -24,6 +24,13 @@ def build_assistant(confirm):
 def main() -> int:
     if "--register-startup" in sys.argv:
         register_startup(); print("Başlangıca eklendi."); return 0
+    # Windows oturum açıldığında Karaoğlan'ı otomatik başlat.
+    # HKCU kullanıldığı için yönetici izni gerekmez; kayıt tekrarlandığında güncellenir.
+    if sys.platform == "win32":
+        try:
+            register_startup()
+        except OSError as exc:
+            print(f"Windows başlangıç kaydı oluşturulamadı: {exc}", file=sys.stderr)
     from karaoglan.ui.window import Bridge, run
     bridge = Bridge()
     return run(build_assistant(bridge.confirm), bridge)
