@@ -81,7 +81,7 @@ class Assistant:
                         "Gizli Modda Hancock daha samimi, romantik ve flörtöz olabilir; ancak kullanıcının "
                         "sınırlarına saygı göster, baskı kurma ve açık cinsel betimlemeye geçme."
                     )
-            request_messages = ([Message("system", "\\n".join(mode_instructions))] if mode_instructions else []) + self.history
+            request_messages = ([Message("system", "\n".join(mode_instructions))] if mode_instructions else []) + self.history
             reply = self.router.complete(request_messages, specs)
             if not reply.tool_call:
                 return reply.text
