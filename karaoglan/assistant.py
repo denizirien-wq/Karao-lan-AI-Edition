@@ -24,27 +24,8 @@ class Assistant:
         if not text.strip():
             return ""
         normalized = " ".join(text.casefold().replace(",", " ").replace(".", " ").split())
-        if normalized in {"uyu", "karaoğlan uyu", "karaoglan uyu", "bilgisayarı uyu", "bilgisayarı uykuya al", "pc uykuya al"}:
-            return self.registry.run(ToolCall("guc_islemi", {"islem": "sleep"}), self.confirm).text
-        if normalized in {"uyan", "karaoğlan uyan", "karaoglan uyan", "bilgisayarı uyandır", "pc yi uyandır"}:
-            return "Buradayım. Bilgisayar uyku modundaysa önce güç düğmesi veya desteklenen klavye/fare ile uyandırmalısın; uyku sırasında mikrofonum çalışamaz."
-
         command = text.strip()
         lower = command.casefold()
-        app_match = re.fullmatch(r"(?:lütfen\s+)?(.+?)\s+(?:uygulamasını\s+)?(?:aç|başlat|çalıştır)", lower)
-        if app_match:
-            app_name = app_match.group(1).strip(" '’\"")
-            aliases = {
-                "hesap makinesi": "hesap makinesi", "hesap makinesini": "hesap makinesi",
-                "not defteri": "not defteri", "not defterini": "not defteri",
-                "dosya gezgini": "dosya gezgini", "dosya gezginini": "dosya gezgini",
-                "görev yöneticisi": "görev yöneticisi", "görev yöneticisini": "görev yöneticisi",
-                "chrome": "chrome", "google chrome": "chrome", "edge": "edge", "steam": "steam"
-            }
-            app_name = aliases.get(app_name, app_name)
-            if app_name in {"hesap makinesi", "not defteri", "dosya gezgini", "görev yöneticisi", "chrome", "edge", "steam"}:
-                return self.registry.run(ToolCall("uygulama_ac", {"ad": app_name}), self.confirm).text
-
         if lower.startswith(("bunu hatırla:", "bunu hatirla:")):
             fact = command.split(":", 1)[1].strip()
             if not self.memory_enabled:
