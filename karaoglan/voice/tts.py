@@ -37,26 +37,35 @@ def _piper(text: str) -> None:
     subprocess.run(["powershell", "-NoProfile", "-Command", f"(New-Object Media.SoundPlayer '{out}').PlaySync()"], check=True, timeout=60)
 
 
-def _system_voice(text: str) -> None:
+def _system_voice(text: str, gender: str | None = None) -> None:
     ps = r"""
 Add-Type -AssemblyName System.Speech
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$voice = $synth.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq 'tr-TR' } | Select-Object -First 1
+$voices = $synth.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq 'tr-TR' }
+$voice = $voices | Where-Object { $_.VoiceInfo.Gender.ToString() -eq $env:KARAOGLAN_VOICE_GENDER } | Select-Object -First 1
+if (-not $voice -and $env:KARAOGLAN_VOICE_GENDER -eq 'Female') { throw "Türkçe kadın Windows sesi yüklü değil; Edge EmelNeural sesi de kullanılamadı." }
+if (-not $voice) { $voice = $voices | Select-Object -First 1 }
 if (-not $voice) { throw "Windows SAPI tr-TR sesi bulunamadı" }
 $synth.SelectVoice($voice.VoiceInfo.Name)
 $synth.Speak($env:KARAOGLAN_TEXT)
 $synth.Dispose()
 """
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], env={**os.environ, "KARAOGLAN_TEXT": text}, check=True, timeout=60)
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], env={**os.environ, "KARAOGLAN_TEXT": text, "KARAOGLAN_VOICE_GENDER": gender or "Female"}, check=True, timeout=60)
 
 
 def speak(text: str, piper_fn=None, system_fn=None, edge_fn=None, voice: str | None = None) -> bool:
     global LAST_TTS_ERROR
     errors = []
     # Entegre edilmiş test fonksiyonları verilmişse dış ağa çıkma.
+    gender = "Male" if voice == "tr-TR-AhmetNeural" else "Female"
     if edge_fn is not None or (piper_fn is None and system_fn is None):
         edge_speaker = edge_fn or (lambda value: _edge_tts(value, voice))
-        order = (edge_speaker, piper_fn or _piper, system_fn or _system_voice)
+        if voice:
+            # Karaktere özel ses seçildiyse cinsiyeti belirsiz Piper modeline düşme.
+            system_speaker = system_fn or (lambda value: _system_voice(value, gender))
+            order = (edge_speaker, system_speaker)
+        else:
+            order = (edge_speaker, piper_fn or _piper, system_fn or _system_voice)
     else:
         order = (piper_fn or _piper, system_fn or _system_voice)
     for fn in order:
