@@ -36,9 +36,6 @@ class MainWindow(QMainWindow):
         self.private_mode = False
         self.assistant.memory_enabled = True
         self.assistant.private_mode_enabled = False
-        self.assistant.active_character = self.character
-        self.assistant.private_mode_enabled = False
-        self.assistant.active_character = self.character
         self.live_stop = None
         self.live_thread = None
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • v0.3.7"); self.resize(1180, 780); self.setMinimumSize(900, 620)
@@ -96,6 +93,7 @@ class MainWindow(QMainWindow):
         self.character = self.character_settings.value("character", "hancock")
         if self.character not in ("hancock", "benyamin"):
             self.character = "hancock"
+        self.assistant.active_character = self.character
         self.avatar.set_character(self.character)
         self._refresh_main_portrait()
         self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
