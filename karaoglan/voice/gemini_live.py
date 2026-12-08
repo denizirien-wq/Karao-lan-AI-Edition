@@ -42,11 +42,16 @@ class GeminiLiveSession:
         )
         config = {
             "response_modalities": ["AUDIO"],
+            "speech_config": {
+                "voice_config": {
+                    "prebuilt_voice_config": {"voice_name": "Aoede"}
+                }
+            },
             "input_audio_transcription": {},
             "output_audio_transcription": {},
             "system_instruction": (
                 "Sen Karaoğlan'sın. HUNHAX tarafından geliştirilen Türkçe kişisel "
-                "asistansın. Yalnızca Türkiye Türkçesiyle, doğal ve anlaşılır konuş. "
+                "asistansın. Yalnızca Türkiye Türkçesiyle, doğal ve anlaşılır konuş. Hancock olarak sıcak, zarif ve kadınsı bir ses tonuyla konuş. "
                 "Kısa yanıtlar ver. Bilgisayar işlemlerinde izinli araçları kullan; "
                 "riskli işlemler için açık onay iste."
             ),
