@@ -36,7 +36,7 @@ SYSTEM_PROMPT = ("Sen Karaoğlan'sın; profesyonel, nazik ve özgüvenli bir Tü
 def system_prompt_for(messages: list[Message]) -> str:
     """Build provider system instructions, including temporary session-only modes."""
     extra = [m.content for m in messages if m.role == "system" and m.content.strip()]
-    return SYSTEM_PROMPT + ("\\n\\n" + "\\n\\n".join(extra) if extra else "")
+    return SYSTEM_PROMPT + ("\n\n" + "\n\n".join(extra) if extra else "")
 
 
 def conversation_messages(messages: list[Message]) -> list[Message]:
