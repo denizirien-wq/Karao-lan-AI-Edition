@@ -10,7 +10,8 @@ from karaoglan.tools import power
 from karaoglan.ui.avatar import DesktopAvatar
 from karaoglan.ui import private_mode
 from karaoglan.voice.gemini_live import GeminiLiveSession, GeminiLiveError
-from karaoglan.config import get_secret, load_settings
+from karaoglan.config import get_secret, set_secret, load_settings
+from karaoglan.translation import DeepLError, translate_text
 from karaoglan import updater
 
 class Bridge(QObject):
@@ -102,6 +103,10 @@ class MainWindow(QMainWindow):
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
         act = QAction("Sesli şifre belirle...", self); act.triggered.connect(self.on_set_passphrase); menu.addAction(act)
+        deepl_key_action = QAction("DeepL API Free anahtarını kaydet...", self)
+        deepl_key_action.triggered.connect(self.on_set_deepl_key); menu.addAction(deepl_key_action)
+        translate_action = QAction("Metin çevir...", self)
+        translate_action.triggered.connect(self.on_translate_text); menu.addAction(translate_action)
         menu.addSeparator()
         self.private_action = QAction("🔒 Gizli Modu Aç…", self)
         self.private_action.setShortcut("Ctrl+Shift+P")
@@ -338,8 +343,9 @@ class MainWindow(QMainWindow):
         if answer:
             self.add(f"Karaoğlan: {answer}")
             self.avatar.set_state("speaking")
+            character_for_reply = self.character
             def speak_and_reset():
-                voice = 'tr-TR-EmelNeural' if self.character == 'hancock' else 'tr-TR-AhmetNeural'
+                voice = 'tr-TR-EmelNeural' if character_for_reply == 'hancock' else 'tr-TR-AhmetNeural'
                 ok = tts.speak(answer, voice=voice)
                 if not ok:
                     self.bridge.info.emit("Türkçe ses üretilemedi: " + (tts.LAST_TTS_ERROR or "Türkçe ses paketi bulunamadı."))
@@ -380,6 +386,40 @@ class MainWindow(QMainWindow):
         ok = power.verify_passphrase(spoken)
         self.add("Şifre doğrulandı." if ok else "Şifre yanlış veya kilitli.")
         return ok
+
+    @Slot()
+    def on_set_deepl_key(self) -> None:
+        key, ok = QInputDialog.getText(self, "DeepL API Free", "DeepL API anahtarını gir:", QLineEdit.Password)
+        if not ok or not key.strip():
+            return
+        try:
+            set_secret("deepl", key.strip())
+            QMessageBox.information(self, "DeepL", "DeepL API Free anahtarı Windows anahtar deposuna kaydedildi.")
+        except Exception as exc:
+            QMessageBox.critical(self, "DeepL", f"Anahtar kaydedilemedi: {exc}")
+
+    @Slot()
+    def on_translate_text(self) -> None:
+        key = get_secret("deepl")
+        if not key:
+            QMessageBox.information(self, "DeepL", "Önce Ayarlar menüsünden DeepL API Free anahtarını kaydet.")
+            return
+        text, ok = QInputDialog.getMultiLineText(self, "DeepL çeviri", "Çevrilecek metin:")
+        if not ok or not text.strip():
+            return
+        target, ok = QInputDialog.getText(self, "Hedef dil", "Hedef dil kodu (TR, EN, DE, RU gibi):", text="TR")
+        if not ok or not target.strip():
+            return
+        self.add(f"DeepL çevirisi başlatıldı → {target.upper()}")
+        def work():
+            try:
+                translated = translate_text(text, target, key)
+                self.bridge.info.emit("DeepL çevirisi:\\n" + translated)
+            except DeepLError as exc:
+                self.bridge.info.emit("DeepL: " + str(exc))
+            except Exception as exc:
+                self.bridge.info.emit(f"DeepL beklenmeyen hata: {type(exc).__name__}: {exc}")
+        threading.Thread(target=work, daemon=True).start()
 
     @Slot()
     def on_set_passphrase(self) -> None:
