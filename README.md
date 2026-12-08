@@ -159,3 +159,13 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Bilgisayarı uyutma, uyanma hakkında bilgi ve güvenli optimizasyon isteği için hızlı işlem düğmeleri eklendi.
 - Uyku düğmesi mevcut onay mekanizmasını kullanır. Windows uyku durumundayken uygulama mikrofonla komut alamaz; fiziksel güç düğmesi veya desteklenen klavye/fare ile uyandırılmalıdır.
 - Görsel düzen ve düğmeler kaynak kodunda eklendi; gerçek Windows cihazında arayüz, SVG çizimi, ses ve uyku davranışı ayrıca test edilmelidir.
+
+
+## Gemini Live ses sürekliliği iyileştirmesi
+- Mikrofon gönderimi ve hoparlör oynatımı birbirinden ayrıldı; ses çalma artık asyncio/WebSocket döngüsünü bloklamaz.
+- Mikrofon ve hoparlör kuyrukları sınırlıdır; gecikme birikirse en eski ses parçaları düşürülür.
+- Live receive akışı tamamlanan turdan sonra yeniden dinlemeye devam eder.
+- GoAway ve geçici bağlantı kopmalarında en fazla 4 kontrollü yeniden bağlanma denemesi yapılır.
+- Gemini 404, 429 ve 401/403 hataları kullanıcıya ayrı açıklanır; kota hatasında sonsuz yeniden deneme yapılmaz.
+- Referans alınan v0.4.3 ZIP içindeki ses modülü, HUNHAX_PC_DOKTORU_v0.4/voice_chat.py konumundaydı; yalnızca Gemini Live ses sürekliliği yaklaşımı Karaoğlan'ın PySide6 modülüne uyarlandı. ZIP'in kendisi doğrudan Karaoğlan repo kaynağı değildi.
+- Gerçek mikrofon, hoparlör, uzun süreli bağlantı ve GoAway senaryoları Windows cihazında ayrıca test edilmelidir.
