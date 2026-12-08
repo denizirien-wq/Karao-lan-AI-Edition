@@ -100,6 +100,7 @@ class MainWindow(QMainWindow):
 
         center = QVBoxLayout(); center.setSpacing(8)
         heading = QLabel("HANCOCK • YOUR AI COMPANION"); heading.setObjectName("section")
+        self.character_heading = heading
         center.addWidget(heading, 0, Qt.AlignmentFlag.AlignHCenter)
         center.addWidget(self.main_portrait, 1, Qt.AlignmentFlag.AlignHCenter)
         center.addWidget(self.log)
@@ -282,6 +283,7 @@ class MainWindow(QMainWindow):
         self._sync_character_cards()
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.input.setPlaceholderText(("Hancock" if self.character == "hancock" else "Benyamin") + " ile sohbet et...")
+        self.character_heading.setText(("HANCOCK" if self.character == "hancock" else "BENYAMİN") + " • YOUR AI COMPANION")
         self.add("Karakter değiştirildi: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
 
     def toggle_character(self) -> None:
