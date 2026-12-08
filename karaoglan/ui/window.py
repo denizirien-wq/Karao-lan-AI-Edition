@@ -199,6 +199,8 @@ class MainWindow(QMainWindow):
             return
         self.private_mode = False
         self.assistant.memory_enabled = True
+        self.assistant.private_mode_enabled = False
+        self.assistant.active_character = self.character
         self.live_stop = None
         self.live_thread = None
         self.avatar.hide()
