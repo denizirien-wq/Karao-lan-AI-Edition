@@ -14,7 +14,7 @@ class DesktopAvatar(QWidget):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
                          Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setFixedSize(270, 440)
+        self.setFixedSize(168, 292)
         self.character = "hancock"
         self.state = "idle"
         self.cpu = 0
@@ -25,13 +25,13 @@ class DesktopAvatar(QWidget):
         self.portraits = {'hancock': QPixmap(str(self._base / 'boa_secretary.png')), 'benyamin': QPixmap(str(self._base / 'benyamin.svg'))}
         self.portrait = self.portraits['hancock']
         self.status = QLabel("HAZIR • SİZİ DİNLİYORUM", self)
-        self.status.setGeometry(12, 374, 246, 27)
+        self.status.setGeometry(7, 240, 154, 22)
         self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.status.setStyleSheet("color:#ffe4fa;background:rgba(30,12,40,220);border:1px solid #f06bdf;border-radius:9px;font: bold 10px 'Segoe UI';")
+        self.status.setStyleSheet("color:#ffe4fa;background:rgba(30,12,40,220);border:1px solid #f06bdf;border-radius:9px;font: bold 8px 'Segoe UI';")
         self.metrics = QLabel("CPU --%   RAM --%", self)
-        self.metrics.setGeometry(12, 404, 246, 22)
+        self.metrics.setGeometry(7, 265, 154, 19)
         self.metrics.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.metrics.setStyleSheet("color:#e8d7f5;background:rgba(30,12,40,210);border:1px solid rgba(205,120,230,130);border-radius:7px;font: 9px 'Segoe UI';")
+        self.metrics.setStyleSheet("color:#e8d7f5;background:rgba(30,12,40,210);border:1px solid rgba(205,120,230,130);border-radius:7px;font: 8px 'Segoe UI';")
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._animate)
         self.timer.start(80)
@@ -72,19 +72,19 @@ class DesktopAvatar(QWidget):
         # Yumuşak pembe-mor halo
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(220, 80, 230, int(18 + 22 * pulse)))
-        p.drawEllipse(8, 5, 254, 365)
+        p.drawEllipse(5, 3, 158, 232)
         if not self.portrait.isNull():
-            target = self.portrait.scaled(260, 368, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            target = self.portrait.scaled(158, 232, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             x = (self.width() - target.width()) // 2
             p.drawPixmap(x, 0, target)
         # Konuşma sırasında karakterin yanında küçük ses ışığı
         if self.state == "speaking":
             p.setPen(QPen(QColor(255, 125, 230, int(100 + 120 * pulse)), 3))
-            p.drawArc(8, 80, 30, 90, 70 * 16, 220 * 16)
-            p.drawArc(232, 80, 30, 90, 70 * 16, 220 * 16)
+            p.drawArc(3, 65, 20, 65, 70 * 16, 220 * 16)
+            p.drawArc(145, 65, 20, 65, 70 * 16, 220 * 16)
         p.setPen(QPen(QColor(255, 160, 235, 210), 1))
         p.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-        p.drawText(0, 370, 270, 18, Qt.AlignmentFlag.AlignCenter, ("HUNHAX • HANCOCK" if self.character == "hancock" else "HUNHAX • BENYAMİN"))
+        p.drawText(0, 234, 168, 16, Qt.AlignmentFlag.AlignCenter, ("HUNHAX • HANCOCK" if self.character == "hancock" else "HUNHAX • BENYAMİN"))
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
