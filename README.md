@@ -141,10 +141,21 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Güncelleme kayıtları proje klasöründeki `karaoglan-update.log` dosyasına yazılır.
 - Bu güncelleyici, README'deki gibi kaynak kod klasöründen `python -m karaoglan.app` komutuyla çalışan kurulum içindir; tek dosyalı/ paketlenmiş EXE dağıtımını henüz güncellemez.
 
-## Hancock ve Benyamin karakterleri
-- Arayüzdeki **Karakter** düğmesiyle Hancock ve Benyamin arasında geçiş yapılır; seçim Windows kullanıcı ayarlarında saklanır.
-- Hancock için mevcut `boa_secretary.png` portresi kullanılır. Benyamin için şimdilik uygulama içinde çizilen anime tarzı bir avatar kullanılır.
-- Edge TTS kullanılırken Hancock Türkçe Emel, Benyamin Türkçe Ahmet sesiyle konuşur.
+## Karakterler
+
+**Hancock**
+- 25 yaş üstü yetişkin kadın karakter.
+- Uzun siyah saç, mavi göz ve zarif siyah sekreter kıyafeti.
+- Özgüvenli, zarif, zeki ve sıcak kişilik.
+- Türkçe kadın sesi: Emel.
+
+**Benyamin**
+- 25 yaş üstü yetişkin erkek karakter.
+- Takım elbiseli, olgun ve karizmatik görünüm.
+- Sakin, ağırbaşlı ve güvenilir kişilik.
+- Türkçe erkek sesi: Ahmet.
+
+Karakterler arayüzdeki **Karakter** düğmesiyle değiştirilir; seçim saklanır.
 
 ## Bilgisayar uyku komutları
 - Yazılı veya mikrofondan algılanan **"Karaoğlan uyu"** / **"Bilgisayarı uykuya al"** komutu, onay penceresinden sonra Windows'u uykuya alır.
