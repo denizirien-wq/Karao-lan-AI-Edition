@@ -25,15 +25,15 @@ class Assistant:
             return ""
         normalized = " ".join(text.casefold().replace(",", " ").replace(".", " ").split())
         if normalized in {"uyu", "karaoğlan uyu", "karaoglan uyu", "bilgisayarı uyu", "bilgisayarı uykuya al", "pc uykuya al"}:
-            result = self.registry.run(ToolCall("guc_islemi", {"islem": "sleep"}), self.confirm)
-            return result.text
+            return self.registry.run(ToolCall("guc_islemi", {"islem": "sleep"}), self.confirm).text
         if normalized in {"uyan", "karaoğlan uyan", "karaoglan uyan", "bilgisayarı uyandır", "pc yi uyandır"}:
             return "Buradayım. Bilgisayar uyku modundaysa önce güç düğmesi veya desteklenen klavye/fare ile uyandırmalısın; uyku sırasında mikrofonum çalışamaz."
+
         command = text.strip()
         lower = command.casefold()
-        app_match = re.fullmatch(r"(?:lütfen\\s+)?(.+?)\\s+(?:uygulamasını\\s+)?(?:aç|başlat|çalıştır)", lower)
+        app_match = re.fullmatch(r"(?:lütfen\s+)?(.+?)\s+(?:uygulamasını\s+)?(?:aç|başlat|çalıştır)", lower)
         if app_match:
-            app_name = app_match.group(1).strip(" '’\\\\"")
+            app_name = app_match.group(1).strip(" '’\"")
             aliases = {
                 "hesap makinesi": "hesap makinesi", "hesap makinesini": "hesap makinesi",
                 "not defteri": "not defteri", "not defterini": "not defteri",
@@ -44,6 +44,7 @@ class Assistant:
             app_name = aliases.get(app_name, app_name)
             if app_name in {"hesap makinesi", "not defteri", "dosya gezgini", "görev yöneticisi", "chrome", "edge", "steam"}:
                 return self.registry.run(ToolCall("uygulama_ac", {"ad": app_name}), self.confirm).text
+
         if lower.startswith(("bunu hatırla:", "bunu hatirla:")):
             fact = command.split(":", 1)[1].strip()
             if not self.memory_enabled:
@@ -58,17 +59,18 @@ class Assistant:
             if not self.memory_enabled:
                 return "Gizli Modda hafızaya erişim kapalı."
             facts = self.memory.list_facts()
-            return "Kayıtlı bilgiler:\\n" + "\\n".join(f"• {f}" for f in facts) if facts else "Henüz kayıtlı bir bilgi yok."
+            return "Kayıtlı bilgiler:\n" + "\n".join(f"• {f}" for f in facts) if facts else "Henüz kayıtlı bir bilgi yok."
+
         if self.memory_enabled:
             facts = self.memory.list_facts()
             if facts:
-                text = "[Kullanıcının açıkça kaydettiği hafıza bilgileri — yalnızca ilgili olduğunda kullan]:\\n" + "\\n".join(f"- {f}" for f in facts) + "\\n\\nKullanıcı mesajı: " + text
+                text = "[Kullanıcının açıkça kaydettiği hafıza bilgileri — yalnızca ilgili olduğunda kullan]:\n" + "\n".join(f"- {f}" for f in facts) + "\n\nKullanıcı mesajı: " + text
         self.history.append(Message("user", text))
         try:
             answer = self._loop()
         except AllProvidersFailed as exc:
             detail = str(exc).strip()
-            answer = OFFLINE + (f"\\n\\nTanılama: {detail[:1200]}" if detail else "")
+            answer = OFFLINE + (f"\n\nTanılama: {detail[:1200]}" if detail else "")
         self.history.append(Message("assistant", answer))
         del self.history[:-MAX_HISTORY]
         return answer
@@ -101,8 +103,8 @@ class Assistant:
         specs = self.registry.specs()
         instructions = self._character_instructions()
         for _ in range(MAX_TOOL_HOPS):
-            request_messages = [Message("system", "\\n".join(instructions))] + self.history
-            # Groq yalnızca araç çağrısı üretir. Groq'un serbest metin yanıtı hiçbir zaman seslendirilmez.
+            request_messages = [Message("system", "\n".join(instructions))] + self.history
+            # Groq yalnızca araç çağrısı üretir. Serbest metin yanıtı kullanıcıya gösterilmez.
             try:
                 planned = self.router.plan_tool(request_messages, specs) if hasattr(self.router, "plan_tool") else None
                 self.last_worker_error = ""
@@ -114,15 +116,15 @@ class Assistant:
                 self.history.append(Message("assistant", f"[Groq araç planı] {planned.tool_call.name} {planned.tool_call.args}"))
                 self.history.append(Message("tool", result.text))
                 instructions.append(
-                    "Groq işlem planlayıcısının metin yanıtlarını kullanıcıya aktarma. Yalnızca araç sonucuna dayan. "
-                    "Araç gerçekten başarılı olmadıysa işlemin tamamlandığını söyleme."
+                    "Groq işlem planlayıcısının serbest metnini kullanıcıya aktarma. Yalnızca araç sonucuna dayan. "
+                    "Araç başarılı olmadıysa işlemin tamamlandığını söyleme."
                 )
                 continue
             if self.last_worker_error:
                 instructions.append(
                     "Groq arka plan işlem motoru şu anda kullanılamıyor. Bilgisayarda işlem yapıldığını iddia etme; "
-                    "kullanıcıya işlemin gerçekleştirilemediğini açıkça söyle. Groq hata ayrıntısını kullanıcıya okuma."
+                    "işlemin gerçekleştirilemediğini açıkça söyle. Groq hata ayrıntısını kullanıcıya okuma."
                 )
-            # Gemini tek konuşma/yanıt motorudur; Groq'un metni kullanıcıya dönmez.
-            return self.router.complete([Message("system", "\\n".join(instructions))] + self.history, []).text
-        return self.router.complete([Message("system", "\\n".join(instructions))] + self.history, []).text or "İşlem tamamlandı."
+            # Gemini tek konuşma/yanıt motorudur.
+            return self.router.complete([Message("system", "\n".join(instructions))] + self.history, []).text
+        return self.router.complete([Message("system", "\n".join(instructions))] + self.history, []).text or "İşlem tamamlandı."
