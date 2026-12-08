@@ -34,6 +34,7 @@ class MainWindow(QMainWindow):
     def __init__(self, assistant, bridge: Bridge):
         super().__init__()
         self.assistant, self.bridge = assistant, bridge
+        self._closing = False
         self.private_mode = False
         self.assistant.memory_enabled = True
         self.assistant.private_mode_enabled = False
@@ -309,6 +310,8 @@ class MainWindow(QMainWindow):
             self.avatar.set_state("idle")
             return
         if text == "__live_stopped__":
+            self.live_stop = None
+            self.live_thread = None
             self.live_btn.setEnabled(True); self.live_btn.setText("🔴 Gemini Live Başlat")
             self.avatar.set_state("idle")
             return
@@ -374,17 +377,34 @@ class MainWindow(QMainWindow):
             try:
                 live = GeminiLiveSession(key, model)
                 asyncio_run = __import__("asyncio").run
-                asyncio_run(live.run(stop_event, self.bridge.live_text.emit, self.bridge.info.emit))
-                self.bridge.info.emit("Gemini Live oturumu kapatıldı.")
+                asyncio_run(live.run(
+                    stop_event,
+                    lambda message: self._emit_live_signal("live_text", message),
+                    lambda message: self._emit_live_signal("info", message),
+                ))
+                self._emit_live_signal("info", "Gemini Live oturumu kapatıldı.")
             except GeminiLiveError as exc:
-                self.bridge.info.emit(str(exc))
+                self._emit_live_signal("info", str(exc))
             except Exception as exc:
-                self.bridge.info.emit(f"Gemini Live beklenmeyen hata: {exc}")
+                self._emit_live_signal("info", f"Gemini Live beklenmeyen hata: {exc}")
             finally:
-                self.live_stop = None
-                self.bridge.info.emit("__live_stopped__")
+                self._emit_live_signal("info", "__live_stopped__")
         self.live_thread = threading.Thread(target=work, daemon=True)
         self.live_thread.start()
+
+    def _emit_live_signal(self, signal_name: str, message: str) -> None:
+        """Ignore late worker callbacks after the Qt window/bridge is closing."""
+        if self._closing:
+            return
+        try:
+            from shiboken6 import isValid
+            bridge = self.bridge
+            if not isValid(bridge):
+                return
+            getattr(bridge, signal_name).emit(message)
+        except (RuntimeError, AttributeError):
+            # Qt may already have destroyed the wrapped QObject during shutdown.
+            return
 
     def _set_busy(self, busy: bool) -> None:
         # yalnızca ana iş parçacığından çağrılır; iki konuşma aynı anda asistana girmesin
@@ -408,6 +428,7 @@ class MainWindow(QMainWindow):
             self.avatar.set_state("idle")
 
     def closeEvent(self, event) -> None:
+        self._closing = True
         if self.live_stop is not None:
             self.live_stop.set()
         self.avatar.close()
