@@ -4,7 +4,7 @@ from typing import Literal, Protocol
 
 @dataclass
 class Message:
-    role: Literal["user", "assistant", "tool"]
+    role: Literal["system", "user", "assistant", "tool"]
     content: str
 
 @dataclass
@@ -32,6 +32,16 @@ class LLMProvider(Protocol):
 
 SYSTEM_PROMPT = ("Sen Karaoğlan'sın; profesyonel, nazik ve özgüvenli bir Türkçe dijital sekretersin. Kullanıcıya saygılı hitap et, kısa ve net yanıt ver. "
                  "Yalnızca sana verilen araçları kullan; olmayan bir araç uydurma.")
+
+def system_prompt_for(messages: list[Message]) -> str:
+    """Build provider system instructions, including temporary session-only modes."""
+    extra = [m.content for m in messages if m.role == "system" and m.content.strip()]
+    return SYSTEM_PROMPT + ("\\n\\n" + "\\n\\n".join(extra) if extra else "")
+
+
+def conversation_messages(messages: list[Message]) -> list[Message]:
+    return [m for m in messages if m.role != "system"]
+
 
 def tool_text(m: Message) -> str:
     return f"[araç sonucu] {m.content}" if m.role == "tool" else m.content
