@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Callable
+import re
 from karaoglan.brain.base import Message, AllProvidersFailed, ToolCall
 from karaoglan.tools.registry import ToolRegistry
 from karaoglan.memory import MemoryStore
@@ -27,6 +28,22 @@ class Assistant:
             return "Buradayım. Bilgisayar uyku modundaysa önce güç düğmesi veya desteklenen klavye/fare ile uyandırmalısın; uyku sırasında mikrofonum çalışamaz."
         command = text.strip()
         lower = command.casefold()
+        # Temel uygulama açma komutları yapay zekâ servisine bağlı kalmasın.
+        app_match = re.fullmatch(r"(?:lütfen\\s+)?(.+?)\\s+(?:uygulamasını\\s+)?(?:aç|başlat|çalıştır)", lower)
+        if app_match:
+            app_name = app_match.group(1).strip(" '’\\\"")
+            aliases = {
+                "hesap makinesi": "hesap makinesi", "hesap makinesini": "hesap makinesi",
+                "not defteri": "not defteri", "not defterini": "not defteri",
+                "dosya gezgini": "dosya gezgini", "dosya gezginini": "dosya gezgini",
+                "görev yöneticisi": "görev yöneticisi", "görev yöneticisini": "görev yöneticisi",
+                "chrome": "chrome", "google chrome": "chrome", "edge": "edge", "steam": "steam"
+            }
+            app_name = aliases.get(app_name, app_name)
+            allowed = {"hesap makinesi", "not defteri", "dosya gezgini", "görev yöneticisi", "chrome", "edge", "steam"}
+            if app_name in allowed:
+                result = self.registry.run(ToolCall("uygulama_ac", {"ad": app_name}), self.confirm)
+                return result.text
         if lower.startswith("bunu hatırla:") or lower.startswith("bunu hatirla:"):
             fact = command.split(":", 1)[1].strip()
             if not self.memory_enabled:
