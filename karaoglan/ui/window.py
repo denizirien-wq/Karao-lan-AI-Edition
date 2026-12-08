@@ -414,7 +414,7 @@ class MainWindow(QMainWindow):
         def work():
             try:
                 translated = translate_text(text, target, key)
-                self.bridge.info.emit("DeepL çevirisi:\\n" + translated)
+                self.bridge.info.emit("DeepL çevirisi:\n" + translated)
             except DeepLError as exc:
                 self.bridge.info.emit("DeepL: " + str(exc))
             except Exception as exc:
