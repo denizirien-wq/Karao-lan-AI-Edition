@@ -1,6 +1,6 @@
 from __future__ import annotations
 import json
-from .base import Message, ToolSpec, ToolCall, Reply, ProviderError, SYSTEM_PROMPT, tool_text, http_post_json
+from .base import Message, ToolSpec, ToolCall, Reply, ProviderError, SYSTEM_PROMPT, system_prompt_for, conversation_messages, tool_text, http_post_json
 
 class GroqProvider:
     name = "groq"
@@ -9,8 +9,8 @@ class GroqProvider:
     def complete(self, messages: list[Message], tools: list[ToolSpec]) -> Reply:
         if not self.api_key:
             raise ProviderError("Groq API anahtarı yok")
-        body = {"model": self.model, "messages": [{"role": "system", "content": SYSTEM_PROMPT}] +
-                [{"role": "assistant" if m.role == "assistant" else "user", "content": tool_text(m)} for m in messages]}
+        body = {"model": self.model, "messages": [{"role": "system", "content": system_prompt_for(messages)}] +
+                [{"role": "assistant" if m.role == "assistant" else "user", "content": tool_text(m)} for m in conversation_messages(messages)]}
         if tools:
             body["tools"] = [{"type": "function", "function": {"name": t.name, "description": t.description,
                                                                 "parameters": t.params}} for t in tools]
