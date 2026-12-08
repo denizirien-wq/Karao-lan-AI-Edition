@@ -14,6 +14,8 @@ class Assistant:
         self.history: list[Message] = []
         self.memory = MemoryStore()
         self.memory_enabled = True
+        self.private_mode_enabled = False
+        self.active_character = "hancock"
     def handle(self, text: str) -> str:
         if not text.strip():
             return ""
@@ -61,7 +63,26 @@ class Assistant:
     def _loop(self) -> str:
         specs = self.registry.specs()
         for _ in range(MAX_TOOL_HOPS):
-            reply = self.router.complete(self.history, specs)
+            mode_instructions = []
+            if self.active_character == "hancock":
+                mode_instructions.append("Karakterin Hancock: kendinden emin, zarif, zeki ve sıcak bir Türkçe üslup kullan. Kullanıcı karakter adını söylediğinde bu karakter kimliğini koru.")
+            elif self.active_character == "benyamin":
+                mode_instructions.append("Karakterin Benyamin: sakin, ağırbaşlı, esprili ve güvenilir bir Türkçe üslup kullan.")
+            if self.private_mode_enabled:
+                mode_instructions.append(
+                    "GİZLİ MOD AÇIK: Bu oturum özel ve geçicidir. Kullanıcıyla yetişkinler arasındaki "
+                    "romantik ilişkiler, flört, cinsellik, cinsel sağlık, rıza, sınırlar, korunma ve yakınlık "
+                    "konularını yargılamadan, açık ama grafik olmayan ve bilgilendirici bir dille konuşabilirsin. "
+                    "Erotik rol yapma veya açık cinsel eylem betimleme yapma. Her durumda yetişkinlik, karşılıklı "
+                    "rıza, güvenlik ve saygıyı esas al. Bu oturuma ait hiçbir bilgiyi kalıcı hafızaya kaydetme."
+                )
+                if self.active_character == "hancock":
+                    mode_instructions.append(
+                        "Gizli Modda Hancock daha samimi, romantik ve flörtöz olabilir; ancak kullanıcının "
+                        "sınırlarına saygı göster, baskı kurma ve açık cinsel betimlemeye geçme."
+                    )
+            request_messages = ([Message("system", "\\n".join(mode_instructions))] if mode_instructions else []) + self.history
+            reply = self.router.complete(request_messages, specs)
             if not reply.tool_call:
                 return reply.text
             res = self.registry.run(reply.tool_call, self.confirm)
