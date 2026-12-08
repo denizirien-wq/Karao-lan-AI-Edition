@@ -38,3 +38,19 @@ class AssistantTests(unittest.TestCase):
         self.assertLessEqual(len(a.history), 20)
     def test_empty_input_ignored(self):
         self.assertEqual(Assistant(Dead(), ToolRegistry(durum), lambda p: True).handle("   "), "")
+
+
+def test_private_mode_instructions_are_session_scoped():
+    router = ScriptRouter([Reply("Buradayım.", None)])
+    assistant = Assistant(router, ToolRegistry(durum), lambda p: True)
+    assistant.private_mode_enabled = True
+    assistant.active_character = "hancock"
+    assert assistant.handle("Cinsellik hakkında konuşabilir miyiz?") == "Buradayım."
+    assert assistant.private_mode_enabled
+
+
+def test_private_mode_does_not_enable_persistent_memory():
+    assistant = Assistant(ScriptRouter([Reply("Tamam.", None)]), ToolRegistry(durum), lambda p: True)
+    assistant.private_mode_enabled = True
+    assistant.memory_enabled = False
+    assert assistant.handle("Bunu hatırla: özel bilgi") == "Gizli Modda kalıcı hafızaya kayıt yapmıyorum."
