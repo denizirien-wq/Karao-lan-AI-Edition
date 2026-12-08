@@ -13,7 +13,10 @@ class Router:
         # Kullanıcıya verilecek doğal dil yanıtlarını daima Gemini üretir.
         if self.speaker is None:
             raise AllProvidersFailed("Gemini konuşma sağlayıcısı yapılandırılmamış.")
-        return self.speaker.complete(messages, [])
+        try:
+            return self.speaker.complete(messages, [])
+        except ProviderError as exc:
+            raise AllProvidersFailed(f"Gemini: {exc}") from exc
 
     def plan_tool(self, messages: list[Message], tools: list[ToolSpec]) -> Reply | None:
         # Groq'un metin yanıtı kullanıcıya gösterilmez; yalnızca yapılandırılmış araç çağrısı kullanılır.
