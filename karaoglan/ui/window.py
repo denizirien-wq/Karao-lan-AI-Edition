@@ -37,6 +37,8 @@ class MainWindow(QMainWindow):
         self.assistant.memory_enabled = True
         self.assistant.private_mode_enabled = False
         self.assistant.active_character = self.character
+        self.assistant.private_mode_enabled = False
+        self.assistant.active_character = self.character
         self.live_stop = None
         self.live_thread = None
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • v0.3.7"); self.resize(1180, 780); self.setMinimumSize(900, 620)
@@ -181,6 +183,8 @@ class MainWindow(QMainWindow):
                 return
         self.private_mode = True
         self.assistant.memory_enabled = False
+        self.assistant.private_mode_enabled = True
+        self.assistant.active_character = self.character
         # Özel oturum, normal sohbet geçmişinden ayrılır.
         self._normal_history = list(self.assistant.history)
         self.assistant.history.clear()
