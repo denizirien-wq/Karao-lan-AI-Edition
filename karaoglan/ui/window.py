@@ -39,24 +39,31 @@ class MainWindow(QMainWindow):
         self.assistant.private_mode_enabled = False
         self.live_stop = None
         self.live_thread = None
-        self.setWindowTitle("HUNHAX KARAOĞLAN AI • v0.3.7"); self.resize(1180, 780); self.setMinimumSize(900, 620)
+        self.setWindowTitle("Karaoğlan AI • HUNHAX"); self.resize(1440, 900); self.setMinimumSize(1120, 720)
         self.setStyleSheet("""
-            QMainWindow, QWidget { background: #090a12; color: #f8eefa; font-family: 'Segoe UI'; }
-            QPlainTextEdit { background: rgba(19,15,28,245); color: #fff4ff; border: 1px solid #9b3e8e; border-radius: 14px; padding: 14px; selection-background-color: #d83caa; font-size: 14px; }
-            QLineEdit { background: #171321; color: #fff4ff; border: 1px solid #bd4d9f; border-radius: 14px; padding: 13px; font-size: 14px; }
-            QPushButton { background: #211626; color: white; border: 1px solid #a94b92; border-radius: 12px; padding: 10px 14px; font-weight: 600; }
-            QPushButton:hover { background: #512448; border: 1px solid #ff65ce; }
-            QPushButton:disabled { color: #8b7c91; background: #17131d; }
-            QMenuBar { background: #100d18; color: #f7eafa; padding: 5px; }
-            QMenuBar::item:selected, QMenu { background: #392044; }
-            QLabel#brand { color: #ff70d5; font-size: 22px; font-weight: 800; padding: 8px 12px; }
-            QLabel#portrait { background: #100d18; border: 1px solid #a94b92; border-radius: 16px; }
-            QLabel#tagline { color: #d8b9d7; font-size: 11px; letter-spacing: 2px; padding-left: 14px; }
+            QMainWindow, QWidget { background: #09070b; color: #fff4fb; font-family: 'Segoe UI'; }
+            QWidget#shell { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #09070b, stop:0.55 #17070f, stop:1 #09070b); border: 1px solid #8f123b; border-radius: 22px; }
+            QLabel#brand { color: #fff4fb; font-size: 23px; font-weight: 800; padding: 7px; }
+            QLabel#tagline { color: #d98da9; font-size: 10px; letter-spacing: 2px; padding-left: 10px; }
+            QLabel#portrait { background: transparent; border: 0; }
+            QLabel#section { color: #ff8dbb; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+            QLabel#status { color: #ffb4d1; background: rgba(90,12,42,170); border: 1px solid #d62d68; border-radius: 12px; padding: 8px 12px; font-weight: 700; }
+            QPlainTextEdit { background: rgba(13,8,15,235); color: #fff0f7; border: 1px solid #8f2450; border-radius: 16px; padding: 12px; font-size: 13px; }
+            QLineEdit { background: rgba(19,10,19,245); color: #fff4fb; border: 1px solid #d52c72; border-radius: 19px; padding: 14px 18px; font-size: 14px; }
+            QPushButton { background: rgba(31,13,25,235); color: #fff4fb; border: 1px solid #70203f; border-radius: 14px; padding: 11px 14px; font-weight: 650; }
+            QPushButton:hover { background: #4a102b; border: 1px solid #ff4d9b; }
+            QPushButton:checked, QPushButton#primary { background: #8f1748; border: 1px solid #ff9bc4; }
+            QPushButton#nav { text-align: left; min-height: 38px; font-size: 14px; }
+            QPushButton#character { text-align: left; min-height: 58px; font-size: 15px; }
+            QPushButton#character:checked { background: #6d123b; border: 2px solid #ff56a1; }
+            QMenuBar { background: #10090f; color: #fff4fb; padding: 5px; }
+            QMenuBar::item:selected, QMenu { background: #42152c; }
         """)
         self.normal_stylesheet = self.styleSheet()
-        self.log = QPlainTextEdit(readOnly=True)
-        self.input = QLineEdit(placeholderText="Bir şey sor veya komut ver...")
-        self.send_btn, self.talk_btn = QPushButton("➤ Gönder"), QPushButton("🎙 Konuş")
+        self.log = QPlainTextEdit(readOnly=True); self.log.setMinimumHeight(115)
+        self.input = QLineEdit(placeholderText="Hancock ile sohbet et...")
+        self.send_btn, self.talk_btn = QPushButton("➤ Gönder"), QPushButton("🎙")
+        self.send_btn.setObjectName("primary")
         self.live_btn = QPushButton("● Gemini Live Başlat")
         self.update_btn = QPushButton("↻ Güncellemeleri denetle")
         self.avatar_btn = QPushButton("Masaüstü karakteri")
@@ -64,23 +71,53 @@ class MainWindow(QMainWindow):
         self.sleep_btn = QPushButton("☾ Bilgisayarı uyut")
         self.wake_btn = QPushButton("☼ Uyanma bilgisi")
         self.optimize_btn = QPushButton("⚡ PC'yi optimize et")
-        self.brand = QLabel("✦ HUNHAX KARAOĞLAN AI")
-        self.brand.setObjectName("brand")
-        self.tagline = QLabel("KİŞİSEL YAPAY ZEKÂ ASİSTANI  •  v0.3.7")
-        self.tagline.setObjectName("tagline")
-        self.main_portrait = QLabel()
-        self.main_portrait.setObjectName("portrait")
-        self.main_portrait.setFixedSize(350, 500)
-        self.main_portrait.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.main_portrait.setScaledContents(False)
-        self.log.setMinimumWidth(420)
-        header = QVBoxLayout(); header.addWidget(self.brand); header.addWidget(self.tagline)
-        conversation = QVBoxLayout(); conversation.addWidget(self.log, 1)
-        command_row = QHBoxLayout(); command_row.addWidget(self.input, 1); command_row.addWidget(self.send_btn); command_row.addWidget(self.talk_btn)
-        conversation.addLayout(command_row)
-        side = QVBoxLayout(); side.addWidget(self.character_btn); side.addWidget(self.avatar_btn); side.addWidget(self.live_btn); side.addWidget(self.update_btn); side.addSpacing(14); side.addWidget(self.sleep_btn); side.addWidget(self.wake_btn); side.addWidget(self.optimize_btn); side.addStretch(1)
-        content = QHBoxLayout(); content.addWidget(self.main_portrait); content.addLayout(conversation, 1); content.addLayout(side)
-        root = QWidget(); lay = QVBoxLayout(root); lay.setContentsMargins(18, 14, 18, 18); lay.addLayout(header); lay.addLayout(content, 1); self.setCentralWidget(root)
+        self.brand = QLabel("✦ KARAOĞLAN AI  <span style='color:#ff477f'>v0.5</span>"); self.brand.setObjectName("brand")
+        self.brand.setTextFormat(Qt.TextFormat.RichText)
+        self.tagline = QLabel("HUNHAX • PERSONAL AI COMPANION"); self.tagline.setObjectName("tagline")
+        self.main_portrait = QLabel(); self.main_portrait.setObjectName("portrait")
+        self.main_portrait.setFixedSize(500, 570); self.main_portrait.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        shell = QWidget(); shell.setObjectName("shell")
+        outer = QVBoxLayout(shell); outer.setContentsMargins(22, 16, 22, 18); outer.setSpacing(12)
+        top = QHBoxLayout(); title_col = QVBoxLayout()
+        title_col.addWidget(self.brand); title_col.addWidget(self.tagline); top.addLayout(title_col); top.addStretch(1)
+        self.live_status = QLabel("● SİSTEM HAZIR"); self.live_status.setObjectName("status")
+        top.addWidget(self.live_status); top.addWidget(self.update_btn); outer.addLayout(top)
+
+        body = QHBoxLayout(); body.setSpacing(18)
+        left = QVBoxLayout(); left.setSpacing(10)
+        nav_title = QLabel("MENÜ"); nav_title.setObjectName("section"); left.addWidget(nav_title)
+        for label in ("🎙  Sohbet", "▦  Araçlar", "▣  Sistem", "⚙  Ayarlar", "🔒  Gizli Mod"):
+            button = QPushButton(label); button.setObjectName("nav"); left.addWidget(button)
+            if "Gizli Mod" in label: button.clicked.connect(self.toggle_private_mode)
+            elif "Sistem" in label: button.clicked.connect(lambda: self._ask_async("Bilgisayarımın CPU, RAM ve disk durumunu incele."))
+            elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
+            elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
+            else: button.clicked.connect(lambda: self.input.setFocus())
+        left.addSpacing(10); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn)
+        left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
+        body.addLayout(left)
+
+        center = QVBoxLayout(); center.setSpacing(8)
+        heading = QLabel("HANCOCK • YOUR AI COMPANION"); heading.setObjectName("section")
+        center.addWidget(heading, 0, Qt.AlignmentFlag.AlignHCenter)
+        center.addWidget(self.main_portrait, 1, Qt.AlignmentFlag.AlignHCenter)
+        center.addWidget(self.log)
+        chat = QHBoxLayout(); chat.addWidget(self.input, 1); chat.addWidget(self.talk_btn); chat.addWidget(self.send_btn)
+        center.addLayout(chat); body.addLayout(center, 1)
+
+        right = QVBoxLayout(); right.setSpacing(12)
+        characters = QLabel("KARAKTER SEÇİMİ"); characters.setObjectName("section"); right.addWidget(characters)
+        self.hancock_card = QPushButton("👩  Hancock   ♥"); self.hancock_card.setObjectName("character"); self.hancock_card.setCheckable(True)
+        self.benyamin_card = QPushButton("🕴  Benyamin"); self.benyamin_card.setObjectName("character"); self.benyamin_card.setCheckable(True)
+        right.addWidget(self.hancock_card); right.addWidget(self.benyamin_card)
+        self.gizli_status = QLabel("🔒 Gizli Mod: Kapalı"); self.gizli_status.setObjectName("status"); right.addWidget(self.gizli_status)
+        right.addWidget(QLabel("✓ Yetişkin sohbet profili"))
+        right.addWidget(QLabel("✓ Romantik ve samimi üslup"))
+        right.addWidget(QLabel("✓ Gizli oturumda kalıcı hafıza kapalı"))
+        right.addStretch(1); right.addWidget(QLabel("SES MOTORU  •  GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
+        body.addLayout(right); outer.addLayout(body, 1); self.setCentralWidget(shell)
+
         self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send); self.talk_btn.clicked.connect(self.on_talk)
         self.live_btn.clicked.connect(self.toggle_live_mode)
         self.update_btn.clicked.connect(self.check_updates)
@@ -100,6 +137,9 @@ class MainWindow(QMainWindow):
         self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.character_btn.clicked.connect(self.toggle_character)
+        self.hancock_card.clicked.connect(lambda: self.select_character("hancock"))
+        self.benyamin_card.clicked.connect(lambda: self.select_character("benyamin"))
+        self._sync_character_cards()
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
         act = QAction("Sesli şifre belirle...", self); act.triggered.connect(self.on_set_passphrase); menu.addAction(act)
@@ -195,6 +235,7 @@ class MainWindow(QMainWindow):
         self.private_action.setText("🔒 Gizli Modu Kapat")
         self.lock_action.setEnabled(True)
         self.setStyleSheet(self.normal_stylesheet + "\nQMainWindow, QWidget { background: #100d18; } QPushButton { border-color: #b58cff; }")
+        self.gizli_status.setText("🔒 Gizli Mod: Aktif")
         self.add("🔒 Gizli Mod açık. Bu modun sohbet geçmişi normal oturumdan ayrıdır; kilitleyince uygulama belleğinden temizlenir. Bulut yapay zekâ kullanılırsa mesajlar ilgili sağlayıcıya gönderilir.")
 
     def lock_private_mode(self) -> None:
@@ -211,6 +252,7 @@ class MainWindow(QMainWindow):
         self.assistant.history.clear()
         self._normal_history = []
         self.setStyleSheet(self.normal_stylesheet)
+        self.gizli_status.setText("🔒 Gizli Mod: Kapalı")
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
         self.private_action.setText("🔒 Gizli Modu Aç…")
         self.lock_action.setEnabled(False)
@@ -230,15 +272,24 @@ class MainWindow(QMainWindow):
         pixmap = QPixmap(str(Path(__file__).with_name(name)))
         self.main_portrait.setPixmap(pixmap.scaled(self.main_portrait.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
-    def toggle_character(self) -> None:
-        self.character = "benyamin" if self.character == "hancock" else "hancock"
+    def select_character(self, character: str) -> None:
+        self.character = character if character in ("hancock", "benyamin") else "hancock"
         self.character_settings.setValue("character", self.character)
         self.assistant.active_character = self.character
         self.avatar.set_character(self.character)
         self._refresh_main_portrait()
         self.character_btn.setText("Karakter: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self._sync_character_cards()
         self.setWindowTitle("HUNHAX KARAOĞLAN AI • " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+        self.input.setPlaceholderText(("Hancock" if self.character == "hancock" else "Benyamin") + " ile sohbet et...")
         self.add("Karakter değiştirildi: " + ("Hancock" if self.character == "hancock" else "Benyamin"))
+
+    def toggle_character(self) -> None:
+        self.select_character("benyamin" if self.character == "hancock" else "hancock")
+
+    def _sync_character_cards(self) -> None:
+        self.hancock_card.setChecked(self.character == "hancock")
+        self.benyamin_card.setChecked(self.character == "benyamin")
 
     def toggle_avatar(self) -> None:
         if self.avatar.isVisible():
