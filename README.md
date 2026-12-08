@@ -169,3 +169,11 @@ Not: Hafızadaki bilgiler normal modda yanıt bağlamına eklenir ve bulut sağl
 - Gemini 404, 429 ve 401/403 hataları kullanıcıya ayrı açıklanır; kota hatasında sonsuz yeniden deneme yapılmaz.
 - Referans alınan v0.4.3 ZIP içindeki ses modülü, HUNHAX_PC_DOKTORU_v0.4/voice_chat.py konumundaydı; yalnızca Gemini Live ses sürekliliği yaklaşımı Karaoğlan'ın PySide6 modülüne uyarlandı. ZIP'in kendisi doğrudan Karaoğlan repo kaynağı değildi.
 - Gerçek mikrofon, hoparlör, uzun süreli bağlantı ve GoAway senaryoları Windows cihazında ayrıca test edilmelidir.
+
+
+## v0.3.8 – Gizli Mod sohbet profili
+- PIN korumalı Gizli Mod açıldığında asistanın geçici sistem talimatları etkinleşir; Hancock daha samimi, romantik ve flörtöz bir üslup kullanır.
+- Yetişkin ilişkileri, cinsellik, cinsel sağlık, rıza, sınırlar, korunma ve yakınlık konuları yargılamadan; açık fakat grafik olmayan, bilgilendirici bir dille konuşulabilir.
+- Açık cinsel eylem betimlemesi ve erotik rol yapma bu sohbet profilinin kapsamı dışındadır.
+- Gizli Modda kalıcı hafıza okuma/yazma kapalı kalır; oturum talimatları yalnızca o anki API isteğine eklenir ve normal sohbet geçmişine kaydedilmez.
+- Gizli Mod kilitlenince romantik profil devre dışı kalır. Bulut sağlayıcı kullanıldığında mesajlar seçili sağlayıcıya iletilir; yerel PIN sağlayıcı tarafında gizlilik sağlamaz.
