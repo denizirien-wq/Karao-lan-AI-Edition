@@ -14,6 +14,7 @@ class Settings:
     protected_apps: list[str]
     adb_path: str | None = None
     models: dict[str, str] = field(default_factory=lambda: {
+        "nvidia": "meta/llama-3.3-70b-instruct",
         "openai": "gpt-4.1-mini",
         "gemini": "gemini-flash-latest",
         "gemini_live": "gemini-3.1-flash-live-preview",
@@ -25,7 +26,7 @@ def default_dir() -> Path:
 
 def load_settings(data_dir: Path | None = None) -> Settings:
     data_dir = Path(data_dir) if data_dir else default_dir()
-    s = Settings(["openai", "gemini", "groq"], data_dir, list(DEFAULT_PROTECTED))
+    s = Settings(["nvidia", "openai", "gemini", "groq"], data_dir, list(DEFAULT_PROTECTED))
     f = data_dir / "settings.json"
     if f.exists():
         raw = json.loads(f.read_text(encoding="utf-8"))
