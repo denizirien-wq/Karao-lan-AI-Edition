@@ -117,7 +117,7 @@ class MainWindow(QMainWindow):
         right.addWidget(QLabel("✓ Yetişkin sohbet profili"))
         right.addWidget(QLabel("✓ Romantik ve samimi üslup"))
         right.addWidget(QLabel("✓ Gizli oturumda kalıcı hafıza kapalı"))
-        right.addStretch(1); right.addWidget(QLabel("ANA SOHBET  •  OPENAI")); right.addWidget(QLabel("YEDEK SOHBET  •  GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
+        right.addStretch(1); right.addWidget(QLabel("ANA SOHBET  •  NVIDIA NIM")); right.addWidget(QLabel("YEDEKLER  •  OPENAI / GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
         body.addLayout(right); outer.addLayout(body, 1); self.setCentralWidget(shell)
 
         self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send); self.talk_btn.clicked.connect(self.on_talk)
@@ -145,6 +145,8 @@ class MainWindow(QMainWindow):
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
         act = QAction("Sesli şifre belirle...", self); act.triggered.connect(self.on_set_passphrase); menu.addAction(act)
+        nvidia_key_action = QAction("NVIDIA NIM API anahtarını kaydet...", self)
+        nvidia_key_action.triggered.connect(self.on_set_nvidia_key); menu.addAction(nvidia_key_action)
         openai_key_action = QAction("OpenAI API anahtarını kaydet...", self)
         openai_key_action.triggered.connect(self.on_set_openai_key); menu.addAction(openai_key_action)
         deepl_key_action = QAction("DeepL API Free anahtarını kaydet...", self)
@@ -462,6 +464,26 @@ class MainWindow(QMainWindow):
         ok = power.verify_passphrase(spoken)
         self.add("Şifre doğrulandı." if ok else "Şifre yanlış veya kilitli.")
         return ok
+
+    @Slot()
+    def on_set_nvidia_key(self) -> None:
+        key, ok = QInputDialog.getText(
+            self, "NVIDIA NIM API", "NVIDIA API anahtarını (nvapi-...) gir:",
+            QLineEdit.Password
+        )
+        if not ok or not key.strip():
+            return
+        if not key.strip().startswith("nvapi-"):
+            QMessageBox.warning(self, "NVIDIA NIM", "Anahtar nvapi- ile başlamıyor. NVIDIA Build sayfasındaki API anahtarını kontrol et.")
+            return
+        try:
+            set_secret("nvidia", key.strip())
+            QMessageBox.information(
+                self, "NVIDIA NIM",
+                "API anahtarı Windows anahtar deposuna kaydedildi. NVIDIA NIM yeni sohbetlerde ana motor olacak."
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "NVIDIA NIM", f"Anahtar kaydedilemedi: {exc}")
 
     @Slot()
     def on_set_openai_key(self) -> None:
