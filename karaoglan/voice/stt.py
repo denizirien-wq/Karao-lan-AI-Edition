@@ -1,7 +1,10 @@
 from __future__ import annotations
-import io, json, uuid, urllib.request, wave
+import io, json, uuid, urllib.request, wave, threading, time
 
 class VoiceError(Exception): ...
+
+_LOCAL_MODEL = None
+_LOCAL_MODEL_LOCK = threading.Lock()
 
 def _groq(audio_wav: bytes) -> str:
     from karaoglan.config import get_secret
@@ -18,10 +21,17 @@ def _groq(audio_wav: bytes) -> str:
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())["text"].strip()
 
+def _get_local_model():
+    global _LOCAL_MODEL
+    with _LOCAL_MODEL_LOCK:
+        if _LOCAL_MODEL is None:
+            from faster_whisper import WhisperModel
+            _LOCAL_MODEL = WhisperModel("small", device="cpu", compute_type="int8")
+        return _LOCAL_MODEL
+
 def _local(audio_wav: bytes) -> str:
-    from faster_whisper import WhisperModel
-    model = WhisperModel("small", device="cpu", compute_type="int8")
-    segs, _ = model.transcribe(io.BytesIO(audio_wav), language="tr")
+    model = _get_local_model()
+    segs, _ = model.transcribe(io.BytesIO(audio_wav), language="tr", vad_filter=True)
     return " ".join(s.text.strip() for s in segs).strip()
 
 def transcribe(audio_wav: bytes, groq_fn=None, local_fn=None) -> str:
@@ -34,14 +44,55 @@ def transcribe(audio_wav: bytes, groq_fn=None, local_fn=None) -> str:
     except Exception as e:
         raise VoiceError(f"Ses tanınamadı: {e}") from e
 
+def _wav_bytes(chunks: list[bytes], rate: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b"".join(chunks))
+    return buf.getvalue()
+
+def listen_for_utterance(stop_event, *, rate: int = 16000, frame_ms: int = 250,
+                         silence_seconds: float = 1.0, max_seconds: float = 12.0,
+                         min_seconds: float = 0.35, threshold: int = 420) -> bytes | None:
+    """Stream mikrofonu tek oturumda açık tutar; RMS tabanlı sessizlik algılamasıyla cümleyi keser."""
+    try:
+        import sounddevice as sd
+        import numpy as np
+        frame_samples = int(rate * frame_ms / 1000)
+        chunks: list[bytes] = []
+        started = False
+        silence = 0.0
+        elapsed = 0.0
+        with sd.InputStream(samplerate=rate, channels=1, dtype="int16", blocksize=frame_samples) as stream:
+            while not stop_event.is_set():
+                data, overflowed = stream.read(frame_samples)
+                if overflowed:
+                    continue
+                raw = data.tobytes()
+                rms = float(np.sqrt(np.mean(np.square(data.astype("float32")))))
+                elapsed += frame_ms / 1000
+                if rms >= threshold:
+                    started = True
+                    silence = 0.0
+                    chunks.append(raw)
+                elif started:
+                    chunks.append(raw)
+                    silence += frame_ms / 1000
+                    if silence >= silence_seconds:
+                        break
+                if started and elapsed >= max_seconds:
+                    break
+        duration = len(chunks) * frame_ms / 1000
+        if stop_event.is_set() or not started or duration < min_seconds:
+            return None
+        return _wav_bytes(chunks, rate)
+    except Exception as exc:
+        raise VoiceError(f"Mikrofon açılamadı veya ses akışı kesildi: {exc}") from exc
+
 def _sd_record(seconds: float) -> bytes:
     import sounddevice as sd
     rate = 16000
     data = sd.rec(int(seconds * rate), samplerate=rate, channels=1, dtype="int16"); sd.wait()
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(data.tobytes())
-    return buf.getvalue()
+    return _wav_bytes([data.tobytes()], rate)
 
 def record_clip(seconds: float, backend=None) -> bytes | None:
     """Mikrofon yoksa/açılamazsa None döner; arayüz yazıyla devam eder."""
@@ -51,7 +102,7 @@ def record_clip(seconds: float, backend=None) -> bytes | None:
         return None
 
 def transcribe_local(audio_wav: bytes) -> str:
-    """Şifre gibi hassas sesler için: yalnızca yerel model, buluta gönderilmez."""
+    """Uyandırma sözcüğü ve hassas sesler için yalnızca yerel model."""
     try:
         return _local(audio_wav)
     except Exception as e:
