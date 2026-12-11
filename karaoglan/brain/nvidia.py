@@ -8,7 +8,7 @@ class NvidiaProvider:
     name = "nvidia"
     endpoint = "https://integrate.api.nvidia.com/v1/chat/completions"
 
-    def __init__(self, api_key: str | None, model: str = "deepseek-ai/deepseek-v4-flash", http_post=None):
+    def __init__(self, api_key: str | None, model: str = "nvidia/nemotron-3.5-bolt-e4b", http_post=None):
         self.api_key, self.model, self._post = api_key, model, http_post or http_post_json
 
     def complete(self, messages: list[Message], tools: list[ToolSpec]) -> Reply:
