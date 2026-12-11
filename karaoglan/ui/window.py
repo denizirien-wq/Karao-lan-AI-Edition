@@ -41,6 +41,11 @@ class MainWindow(QMainWindow):
         self.assistant.private_mode_enabled = False
         self.live_stop = None
         self.live_thread = None
+        self.voice_stop = None
+        self.voice_thread = None
+        self.voice_mode = None
+        self.speech_done = threading.Event()
+        self.speech_done.set()
         self.setWindowTitle("Karaoğlan AI • HUNHAX"); self.resize(1440, 900); self.setMinimumSize(1120, 720)
         self.setStyleSheet("""
             QMainWindow, QWidget { background: #09070b; color: #fff4fb; font-family: 'Segoe UI'; }
@@ -64,8 +69,10 @@ class MainWindow(QMainWindow):
         self.normal_stylesheet = self.styleSheet()
         self.log = QPlainTextEdit(readOnly=True); self.log.setMinimumHeight(115)
         self.input = QLineEdit(placeholderText="Hancock ile sohbet et...")
-        self.send_btn, self.talk_btn = QPushButton("➤ Gönder"), QPushButton("🎙")
+        self.send_btn, self.talk_btn = QPushButton("➤ Gönder"), QPushButton("🎙 Sürekli Dinle")
         self.send_btn.setObjectName("primary")
+        self.talk_btn.setCheckable(True)
+        self.wake_mode_btn = QPushButton("🔔 Uyandırma: Kapalı")
         self.live_btn = QPushButton("● Gemini Live Başlat")
         self.update_btn = QPushButton("↻ Güncellemeleri denetle")
         self.avatar_btn = QPushButton("Masaüstü karakteri")
@@ -97,7 +104,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
+        left.addSpacing(10); left.addWidget(self.talk_btn); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -122,7 +129,9 @@ class MainWindow(QMainWindow):
         right.addStretch(1); right.addWidget(QLabel("ANA SOHBET  •  NVIDIA NIM")); right.addWidget(QLabel("YEDEKLER  •  OPENAI / GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
         body.addLayout(right); outer.addLayout(body, 1); self.setCentralWidget(shell)
 
-        self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send); self.talk_btn.clicked.connect(self.on_talk)
+        self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send)
+        self.talk_btn.clicked.connect(self.toggle_continuous_listening)
+        self.wake_mode_btn.clicked.connect(self.toggle_wake_mode)
         self.live_btn.clicked.connect(self.toggle_live_mode)
         self.update_btn.clicked.connect(self.check_updates)
         self.sleep_btn.clicked.connect(lambda: self._ask_async("Karaoğlan uyu"))
@@ -354,7 +363,15 @@ class MainWindow(QMainWindow):
             self.update_btn.setEnabled(True); self.update_btn.setText("⬆ Güncellemeleri denetle")
             return
         if text == "__speech_finished__":
+            self.avatar.set_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
+            self.speech_done.set()
+            return
+        if text == "__voice_stopped__":
+            self.voice_stop = None; self.voice_thread = None; self.voice_mode = None
+            self.talk_btn.setChecked(False); self.talk_btn.setText("🎙 Sürekli Dinle")
+            self.wake_mode_btn.setText("🔔 Uyandırma: Kapalı")
             self.avatar.set_state("idle")
+            self.live_status.setText("● SİSTEM HAZIR")
             return
         if text == "__live_stopped__":
             self.live_stop = None
@@ -380,27 +397,108 @@ class MainWindow(QMainWindow):
         if text:
             self.input.clear(); self._ask_async(self._resolve_custom_command(text))
 
+    def _start_voice_mode(self, mode: str) -> None:
+        if self.voice_stop is not None:
+            self._stop_voice_mode()
+            return
+        self.voice_stop = threading.Event()
+        stop_event = self.voice_stop
+        self.voice_mode = mode
+        self.speech_done.set()
+        self._set_busy(False)
+        if mode == "continuous":
+            self.talk_btn.setChecked(True); self.talk_btn.setText("⏹ Dinlemeyi Durdur")
+            self.wake_mode_btn.setText("🔔 Uyandırma: Kapalı")
+            self.add("🎙 Sürekli dinleme açık. Durdurmak için düğmeye tekrar bas.")
+        else:
+            self.talk_btn.setChecked(False); self.talk_btn.setText("🎙 Sürekli Dinle")
+            self.wake_mode_btn.setText("🔔 Uyandırma: Açık (Karaoğlan)")
+            self.add("🔔 Yerel uyandırma açık. 'Karaoğlan' de; ardından komutunu söyle. Kapatmak için düğmeye tekrar bas.")
+        self.live_status.setText("● SESLİ MOD AKTİF")
+        self.avatar.set_state("listening")
+
+        def work():
+            wake_armed = False
+            while not stop_event.is_set():
+                try:
+                    audio = stt.listen_for_utterance(stop_event)
+                    if stop_event.is_set():
+                        break
+                    if audio is None:
+                        continue
+                    if mode == "wake" and not wake_armed:
+                        heard = stt.transcribe_local(audio).strip()
+                        normalized = " ".join(heard.casefold().replace(",", " ").replace(".", " ").split())
+                        wake_words = ("karaoğlan", "karaoglan", "kara oğlan", "kara oğlan")
+                        matched = next((w for w in wake_words if normalized.startswith(w)), None)
+                        if not matched:
+                            continue
+                        remainder = heard[len(matched):].strip(" ,.!?;:")
+                        self.bridge.info.emit("🔔 Uyandırma sözcüğü algılandı.")
+                        if remainder:
+                            text = remainder
+                        else:
+                            wake_armed = True
+                            self.bridge.info.emit("Seni dinliyorum; komutunu söyle.")
+                            continue
+                    else:
+                        text = stt.transcribe(audio) if mode == "continuous" else stt.transcribe_local(audio)
+                    if mode == "wake" and wake_armed:
+                        wake_armed = False
+                    if not text.strip():
+                        continue
+                    self.bridge.info.emit(f"Sen (ses): {text}")
+                    self.avatar.set_state("thinking")
+                    command = self._resolve_custom_command(text)
+                    try:
+                        answer = self.assistant.handle(command)
+                    except Exception as exc:
+                        answer = f"Karaoğlan hata verdi: {type(exc).__name__}: {exc}"
+                    self.speech_done.clear()
+                    self.bridge.reply.emit(answer)
+                    # TTS tamamlanınca on_reply bu olayı açar; sonra yeniden dinlemeye geçilir.
+                    while not stop_event.is_set() and not self.speech_done.wait(0.2):
+                        pass
+                    if mode == "wake":
+                        self.bridge.info.emit("Uyandırma bekleniyor: 'Karaoğlan'.")
+                except stt.VoiceError as exc:
+                    self.bridge.info.emit(str(exc))
+                    if stop_event.wait(1.0):
+                        break
+                except Exception as exc:
+                    self.bridge.info.emit(f"Ses döngüsü hatası: {type(exc).__name__}: {exc}")
+                    if stop_event.wait(1.0):
+                        break
+            self._emit_live_signal("info", "__voice_stopped__")
+
+        self.voice_thread = threading.Thread(target=work, name="KaraoglanVoiceLoop", daemon=True)
+        self.voice_thread.start()
+
+    def _stop_voice_mode(self) -> None:
+        if self.voice_stop is not None:
+            self.voice_stop.set()
+            self.speech_done.set()
+            self.add("Sesli dinleme kapatılıyor...")
+            self.talk_btn.setEnabled(True); self.wake_mode_btn.setEnabled(True)
+
+    @Slot()
+    def toggle_continuous_listening(self) -> None:
+        if self.voice_stop is not None:
+            self._stop_voice_mode()
+        else:
+            self._start_voice_mode("continuous")
+
+    @Slot()
+    def toggle_wake_mode(self) -> None:
+        if self.voice_stop is not None:
+            self._stop_voice_mode()
+        else:
+            self._start_voice_mode("wake")
+
     @Slot()
     def on_talk(self) -> None:
-        self._set_busy(True); self.avatar.set_state("listening"); self.add("🎙 Dinliyorum (5 sn)...")
-        def work():
-            audio = stt.record_clip(5)
-            if audio is None:
-                self.bridge.info.emit("Mikrofon bulunamadı; yazarak devam edebilirsin."); self.bridge.reply.emit(""); return
-            try:
-                text = stt.transcribe(audio)
-            except stt.VoiceError as e:
-                self.bridge.info.emit(str(e)); self.bridge.reply.emit(""); return
-            if not text:
-                self.bridge.reply.emit(""); return
-            self.bridge.info.emit(f"Sen (ses): {text}")
-            text = self._resolve_custom_command(text)
-            try:
-                answer = self.assistant.handle(text)
-            except Exception as exc:
-                answer = f"Karaoğlan hata verdi: {type(exc).__name__}: {exc}"
-            self.bridge.reply.emit(answer)
-        threading.Thread(target=work, daemon=True).start()
+        # Geriye dönük uyumluluk: eski çağrılar sürekli dinlemeyi başlatır/durdurur.
+        self.toggle_continuous_listening()
 
     @Slot()
     def toggle_live_mode(self) -> None:
@@ -455,8 +553,9 @@ class MainWindow(QMainWindow):
             return
 
     def _set_busy(self, busy: bool) -> None:
-        # yalnızca ana iş parçacığından çağrılır; iki konuşma aynı anda asistana girmesin
-        self.input.setEnabled(not busy); self.send_btn.setEnabled(not busy); self.talk_btn.setEnabled(not busy)
+        # Mikrofon düğmesi dinlemeyi durdurabilmek için daima etkin kalır.
+        self.input.setEnabled(not busy); self.send_btn.setEnabled(not busy)
+        self.talk_btn.setEnabled(True); self.wake_mode_btn.setEnabled(True)
 
     @Slot(str)
     def on_reply(self, answer: str) -> None:
@@ -473,7 +572,8 @@ class MainWindow(QMainWindow):
                 self.bridge.info.emit("__speech_finished__")
             threading.Thread(target=speak_and_reset, daemon=True).start()
         else:
-            self.avatar.set_state("idle")
+            self.avatar.set_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
+            self.speech_done.set()
 
     def closeEvent(self, event) -> None:
         if not getattr(self, "_really_quit", False):
@@ -484,6 +584,8 @@ class MainWindow(QMainWindow):
         self._closing = True
         if self.live_stop is not None:
             self.live_stop.set()
+        if self.voice_stop is not None:
+            self.voice_stop.set(); self.speech_done.set()
         self.avatar.close()
         super().closeEvent(event)
 
