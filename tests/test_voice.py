@@ -20,3 +20,20 @@ class VoiceTests(unittest.TestCase):
         used = []
         self.assertTrue(tts.speak("merhaba", edge_fn=used.append))
         self.assertEqual(used, ["merhaba"])
+
+    def test_wav_bytes_writes_valid_mono_wave(self):
+        import wave, io
+        payload = stt._wav_bytes([b"\\x00\\x00" * 160])
+        with wave.open(io.BytesIO(payload), "rb") as wav:
+            self.assertEqual(wav.getnchannels(), 1)
+            self.assertEqual(wav.getframerate(), 16000)
+            self.assertEqual(wav.getnframes(), 160)
+
+    def test_local_model_cache_reuses_loaded_model(self):
+        previous = stt._LOCAL_MODEL
+        sentinel = object()
+        try:
+            stt._LOCAL_MODEL = sentinel
+            self.assertIs(stt._get_local_model(), sentinel)
+        finally:
+            stt._LOCAL_MODEL = previous
