@@ -434,7 +434,7 @@ class MainWindow(QMainWindow):
                     if mode == "wake" and not wake_armed:
                         heard = stt.transcribe_local(audio).strip()
                         normalized = " ".join(re.sub(r"[^a-zçğıöşü]+", " ", heard.casefold()).split())
-                        wake_words = ("karaoğlan", "karaoglan", "kara oğlan", "kara oğlan")
+                        wake_words = ("karaoğlan", "karaoglan", "kara oğlan")
                         matched = next((w for w in wake_words if normalized.startswith(w)), None)
                         if not matched:
                             continue
