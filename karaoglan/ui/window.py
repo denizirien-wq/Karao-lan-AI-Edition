@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os, queue, threading, sys
+import os, queue, threading, sys, re
 from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, QSettings, Qt
 from PySide6.QtGui import QAction, QPixmap
@@ -433,12 +433,12 @@ class MainWindow(QMainWindow):
                         continue
                     if mode == "wake" and not wake_armed:
                         heard = stt.transcribe_local(audio).strip()
-                        normalized = " ".join(heard.casefold().replace(",", " ").replace(".", " ").split())
+                        normalized = " ".join(re.sub(r"[^a-zçğıöşü]+", " ", heard.casefold()).split())
                         wake_words = ("karaoğlan", "karaoglan", "kara oğlan", "kara oğlan")
                         matched = next((w for w in wake_words if normalized.startswith(w)), None)
                         if not matched:
                             continue
-                        remainder = heard[len(matched):].strip(" ,.!?;:")
+                        remainder = normalized[len(matched):].strip()
                         self.bridge.info.emit("🔔 Uyandırma sözcüğü algılandı.")
                         if remainder:
                             text = remainder
