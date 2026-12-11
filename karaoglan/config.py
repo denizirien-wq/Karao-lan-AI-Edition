@@ -14,7 +14,7 @@ class Settings:
     protected_apps: list[str]
     adb_path: str | None = None
     models: dict[str, str] = field(default_factory=lambda: {
-        "nvidia": "deepseek-ai/deepseek-v4-flash",
+        "nvidia": "nvidia/nemotron-3.5-bolt-e4b",
         "openai": "gpt-4.1-mini",
         "gemini": "gemini-flash-latest",
         "gemini_live": "gemini-3.1-flash-live-preview",
@@ -37,8 +37,8 @@ def load_settings(data_dir: Path | None = None) -> Settings:
         if saved_models.get("groq") == "llama-3.3-70b-versatile":
             saved_models["groq"] = "openai/gpt-oss-20b"
         # Automatically migrate the retired NVIDIA model in existing user settings.
-        if saved_models.get("nvidia") == "meta/llama-3.3-70b-instruct":
-            saved_models["nvidia"] = "deepseek-ai/deepseek-v4-flash"
+        if saved_models.get("nvidia") in ("meta/llama-3.3-70b-instruct", "deepseek-ai/deepseek-v4-flash"):
+            saved_models["nvidia"] = "nvidia/nemotron-3.5-bolt-e4b"
         s.models.update(saved_models)
     return s
 
