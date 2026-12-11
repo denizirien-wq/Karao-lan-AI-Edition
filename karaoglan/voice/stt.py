@@ -69,12 +69,13 @@ def listen_for_utterance(stop_event, *, rate: int = 16000, frame_ms: int = 250,
                     continue
                 raw = data.tobytes()
                 rms = float(np.sqrt(np.mean(np.square(data.astype("float32")))))
-                elapsed += frame_ms / 1000
                 if rms >= threshold:
                     started = True
+                    elapsed += frame_ms / 1000
                     silence = 0.0
                     chunks.append(raw)
                 elif started:
+                    elapsed += frame_ms / 1000
                     chunks.append(raw)
                     silence += frame_ms / 1000
                     if silence >= silence_seconds:
