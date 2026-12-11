@@ -4,16 +4,15 @@ from .base import LLMProvider, Message, ToolSpec, Reply, ProviderError, AllProvi
 
 
 class Router:
-    """OpenAI ana sohbet motoru; Gemini yedek, Groq araç planlayıcı ve son yedektir."""
+    """NVIDIA NIM ana sohbet motoru; OpenAI ve Gemini yedek, Groq işlem planlayıcısıdır."""
 
     def __init__(self, providers: list[LLMProvider]):
         self.providers = providers
-        self.speaker = next((p for p in providers if p.name == "openai"), None)
-        self.fallbacks = [p for p in providers if p.name in ("gemini", "groq")]
+        self.speaker = next((p for p in providers if p.name == "nvidia"), None)
+        self.fallbacks = [p for p in providers if p.name in ("openai", "gemini", "groq")]
         self.worker = next((p for p in providers if p.name == "groq"), None)
 
     def complete(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> Reply:
-        # Kullanıcıya yanıt önce OpenAI'dan istenir; hata olursa Gemini, sonra Groq denenir.
         ordered = ([self.speaker] if self.speaker else []) + self.fallbacks
         errors: list[str] = []
         for provider in ordered:
@@ -25,7 +24,6 @@ class Router:
         raise AllProvidersFailed(f"Tüm sohbet sağlayıcıları başarısız: {detail}")
 
     def plan_tool(self, messages: list[Message], tools: list[ToolSpec]) -> Reply | None:
-        # Groq'un metin yanıtı kullanıcıya gösterilmez; yalnızca araç çağrısı kullanılır.
         if not tools:
             return None
         if self.worker is None:
@@ -35,12 +33,14 @@ class Router:
 
 
 def build_router(settings, secret_getter) -> Router:
+    from .nvidia import NvidiaProvider
     from .openai import OpenAIProvider
     from .gemini import GeminiProvider
     from .groq import GroqProvider
 
     models = settings.models
     providers = [
+        NvidiaProvider(secret_getter("nvidia"), models.get("nvidia", "meta/llama-3.3-70b-instruct")),
         OpenAIProvider(secret_getter("openai"), models.get("openai", "gpt-4.1-mini")),
         GeminiProvider(secret_getter("gemini"), models.get("gemini", "gemini-flash-latest")),
         GroqProvider(secret_getter("groq"), models.get("groq", "openai/gpt-oss-20b")),
