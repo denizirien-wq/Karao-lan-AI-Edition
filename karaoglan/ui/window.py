@@ -346,7 +346,7 @@ class MainWindow(QMainWindow):
         for item in load_custom_commands():
             phrases = [p.casefold().strip() for p in item.get("phrases", []) if p.strip()]
             if normalized in phrases:
-                self.add(f"🧩 Özel komut: {item['name']}")
+                self.bridge.info.emit(f"🧩 Özel komut: {item['name']}")
                 return item["instruction"]
         return text
 
