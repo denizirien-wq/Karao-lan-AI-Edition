@@ -104,7 +104,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.talk_btn); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
+        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -366,6 +366,10 @@ class MainWindow(QMainWindow):
             self.avatar.set_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
             self.speech_done.set()
             return
+        if text == "__voice_thinking__":
+            self.avatar.set_state("thinking"); return
+        if text == "__voice_listening__":
+            self.avatar.set_state("listening"); return
         if text == "__voice_stopped__":
             self.voice_stop = None; self.voice_thread = None; self.voice_mode = None
             self.talk_btn.setChecked(False); self.talk_btn.setText("🎙 Sürekli Dinle")
@@ -421,6 +425,7 @@ class MainWindow(QMainWindow):
             wake_armed = False
             while not stop_event.is_set():
                 try:
+                    self.bridge.info.emit("__voice_listening__")
                     audio = stt.listen_for_utterance(stop_event)
                     if stop_event.is_set():
                         break
@@ -448,7 +453,7 @@ class MainWindow(QMainWindow):
                     if not text.strip():
                         continue
                     self.bridge.info.emit(f"Sen (ses): {text}")
-                    self.avatar.set_state("thinking")
+                    self.bridge.info.emit("__voice_thinking__")
                     command = self._resolve_custom_command(text)
                     try:
                         answer = self.assistant.handle(command)
