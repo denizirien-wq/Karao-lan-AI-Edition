@@ -188,3 +188,23 @@ Karakterler arayüzdeki **Karakter** düğmesiyle değiştirilir; seçim saklan�
 - Açık cinsel eylem betimlemesi ve erotik rol yapma bu sohbet profilinin kapsamı dışındadır.
 - Gizli Modda kalıcı hafıza okuma/yazma kapalı kalır; oturum talimatları yalnızca o anki API isteğine eklenir ve normal sohbet geçmişine kaydedilmez.
 - Gizli Mod kilitlenince romantik profil devre dışı kalır. Bulut sağlayıcı kullanıldığında mesajlar seçili sağlayıcıya iletilir; yerel PIN sağlayıcı tarafında gizlilik sağlamaz.
+
+
+## v0.5 – Sürekli ses ve yerel uyandırma
+
+- Sohbet ekranındaki **🎙 Sürekli Dinle** düğmesi mikrofonu açar/kapatır. Konuşma, RMS tabanlı VAD ile algılanır; yaklaşık 1 saniyelik sessizlikte kayıt tamamlanır.
+- **🔔 Uyandırma** düğmesi yerel uyandırma modunu açar. "Karaoğlan" dedikten sonra komutunu söyle. "Karaoğlan, saati aç" gibi aynı cümlede komut da verilebilir.
+- Uyandırma modu, uyandırma sözcüğünü algılamak için yerel Faster-Whisper modelini kullanır; ses bu algılama aşamasında buluta gönderilmez. Bu yöntem küçük bir anahtar-kelime motorundan daha ağırdır ve i7-7700HQ işlemcide gecikme/CPU kullanımı oluşturabilir.
+- Sürekli dinleme modunda transkripsiyon önce yapılandırılmış Groq servisini, başarısız olursa yerel Faster-Whisper'ı dener. Groq kullanılmasını istemiyorsanız anahtarını kaldırarak yerel yedeğe geçebilirsiniz.
+- Yerel Whisper modeli ilk kullanımda yüklenir ve sonraki kayıtlarda bellekte tutulur.
+- Masaüstü karakteri için dinleme/düşünme/konuşma durum animasyonları, göz kırpma ve stilize ağız hareketi eklendi. Ağız hareketi şu an yaklaşık görsel animasyondur; fonem veya gerçek ses dalga biçimiyle hassas dudak senkronizasyonu değildir.
+- Mikrofonu kapatmak için aktif ses modunun düğmesine tekrar basın. Uygulama kapanırken ses döngüsü durdurma sinyali alır.
+
+Kurulum/güncelleme:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m karaoglan.app
+```
+
+İlk denemede **🎙 Sürekli Dinle** ile başlayın. Mikrofon izinlerini ve giriş aygıtını kontrol edin. Uyandırma modunu ayrıca deneyin; ilk yerel model yüklemesi zaman alabilir.
