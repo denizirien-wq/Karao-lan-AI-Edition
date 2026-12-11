@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindo
 from karaoglan.voice import stt, tts
 from karaoglan.tools import power
 from karaoglan.ui.avatar import DesktopAvatar
+from karaoglan.ui.command_center import CommandCenterDialog, load_custom_commands
 from karaoglan.ui import private_mode
 from karaoglan.voice.gemini_live import GeminiLiveSession, GeminiLiveError
 from karaoglan.config import get_secret, set_secret, load_settings
@@ -72,6 +73,7 @@ class MainWindow(QMainWindow):
         self.sleep_btn = QPushButton("☾ Bilgisayarı uyut")
         self.wake_btn = QPushButton("☼ Uyanma bilgisi")
         self.optimize_btn = QPushButton("⚡ PC'yi optimize et")
+        self.commands_btn = QPushButton("🧩 Komut Merkezi")
         self.brand = QLabel("✦ KARAOĞLAN AI  <span style='color:#ff477f'>v0.5</span>"); self.brand.setObjectName("brand")
         self.brand.setTextFormat(Qt.TextFormat.RichText)
         self.tagline = QLabel("HUNHAX • PERSONAL AI COMPANION"); self.tagline.setObjectName("tagline")
@@ -95,7 +97,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn)
+        left.addSpacing(10); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -128,7 +130,9 @@ class MainWindow(QMainWindow):
         self.optimize_btn.clicked.connect(lambda: self._ask_async("Bilgisayarımın durumunu kontrol et ve güvenli optimizasyon öner."))
         bridge.update_available.connect(self.on_update_available)
         self.avatar = DesktopAvatar()
+        self.avatar.activated.connect(self._show_main_from_avatar)
         self.avatar_btn.clicked.connect(self.toggle_avatar)
+        self.commands_btn.clicked.connect(self.open_command_center)
         self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
         self.character = self.character_settings.value("character", "hancock")
         if self.character not in ("hancock", "benyamin"):
@@ -168,7 +172,22 @@ class MainWindow(QMainWindow):
         hide_action.triggered.connect(self.toggle_visibility)
         menu.addAction(hide_action)
         self.tray = QSystemTrayIcon(self.style().standardIcon(QStyle.SP_ComputerIcon), self)
-        self.tray.activated.connect(lambda *_: self.show()); self.tray.show()
+        from PySide6.QtWidgets import QMenu
+        self.tray_menu = QMenu()
+        show_action = QAction("Sohbet penceresini aç", self)
+        show_action.triggered.connect(self._show_main_from_avatar)
+        quit_action = QAction("Karaoğlan'dan çık", self)
+        quit_action.triggered.connect(self._quit_application)
+        self.tray_menu.addAction(show_action)
+        self.tray_menu.addSeparator()
+        self.tray_menu.addAction(quit_action)
+        self.tray.setContextMenu(self.tray_menu)
+        self.tray.activated.connect(lambda *_: self._show_main_from_avatar())
+        self.tray.show()
+        self.avatar.move(self.screen().availableGeometry().right() - self.avatar.width() - 24,
+                         self.screen().availableGeometry().bottom() - self.avatar.height() - 24)
+        self.avatar.show()
+        self.avatar_btn.setText("Karakteri gizle")
         self.add("Karaoğlan: Merhaba. " + ("Hancock" if self.character == "hancock" else "Benyamin") + " sekreter modundayım. Size nasıl yardımcı olabilirim? 💗")
 
 
@@ -298,6 +317,30 @@ class MainWindow(QMainWindow):
         self.hancock_card.setChecked(self.character == "hancock")
         self.benyamin_card.setChecked(self.character == "benyamin")
 
+    def _show_main_from_avatar(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def _quit_application(self) -> None:
+        self._really_quit = True
+        self.avatar.close()
+        QApplication.quit()
+
+    def open_command_center(self) -> None:
+        dialog = CommandCenterDialog(self)
+        if dialog.exec():
+            self.add("Komut Merkezi güncellendi. Yeni komutlar yazılı ve sesli girişte kullanılabilir.")
+
+    def _resolve_custom_command(self, text: str) -> str:
+        normalized = " ".join(text.casefold().strip().split())
+        for item in load_custom_commands():
+            phrases = [p.casefold().strip() for p in item.get("phrases", []) if p.strip()]
+            if normalized in phrases:
+                self.add(f"🧩 Özel komut: {item['name']}")
+                return item["instruction"]
+        return text
+
     def toggle_avatar(self) -> None:
         if self.avatar.isVisible():
             self.avatar.hide(); self.avatar_btn.setText("Masaüstü karakteri")
@@ -335,7 +378,7 @@ class MainWindow(QMainWindow):
     def on_send(self) -> None:
         text = self.input.text().strip()
         if text:
-            self.input.clear(); self._ask_async(text)
+            self.input.clear(); self._ask_async(self._resolve_custom_command(text))
 
     @Slot()
     def on_talk(self) -> None:
@@ -351,6 +394,7 @@ class MainWindow(QMainWindow):
             if not text:
                 self.bridge.reply.emit(""); return
             self.bridge.info.emit(f"Sen (ses): {text}")
+            text = self._resolve_custom_command(text)
             try:
                 answer = self.assistant.handle(text)
             except Exception as exc:
@@ -432,6 +476,11 @@ class MainWindow(QMainWindow):
             self.avatar.set_state("idle")
 
     def closeEvent(self, event) -> None:
+        if not getattr(self, "_really_quit", False):
+            event.ignore()
+            self.hide()
+            self.tray.showMessage("Karaoğlan", "Masaüstü karakteri çalışmaya devam ediyor.", QSystemTrayIcon.MessageIcon.Information, 2500)
+            return
         self._closing = True
         if self.live_stop is not None:
             self.live_stop.set()
@@ -545,5 +594,6 @@ class MainWindow(QMainWindow):
 
 def run(assistant, bridge: Bridge) -> int:
     app = QApplication.instance() or QApplication([])
+    app.setQuitOnLastWindowClosed(False)
     w = MainWindow(assistant, bridge); w.show()
     return app.exec()
