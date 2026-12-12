@@ -5,6 +5,7 @@ from collections import deque
 class VoiceError(Exception): ...
 
 _LOCAL_MODEL = None
+_WAKE_MODEL = None
 _LOCAL_MODEL_LOCK = threading.Lock()
 
 def _groq(audio_wav: bytes) -> str:
@@ -31,6 +32,31 @@ def _get_local_model():
             from faster_whisper import WhisperModel
             _LOCAL_MODEL = WhisperModel("small", device="cpu", compute_type="int8")
         return _LOCAL_MODEL
+
+def _get_wake_model():
+    global _WAKE_MODEL
+    with _LOCAL_MODEL_LOCK:
+        if _WAKE_MODEL is None:
+            from faster_whisper import WhisperModel
+            _WAKE_MODEL = WhisperModel("tiny", device="cpu", compute_type="int8")
+        return _WAKE_MODEL
+
+
+def _wake(audio_wav: bytes) -> str:
+    model = _get_wake_model()
+    segs, _ = model.transcribe(
+        io.BytesIO(audio_wav), language="tr", vad_filter=True, beam_size=1
+    )
+    return " ".join(s.text.strip() for s in segs).strip()
+
+
+def transcribe_wake(audio_wav: bytes) -> str:
+    """Fast local transcription used only to detect the wake phrase."""
+    try:
+        return _wake(audio_wav)
+    except Exception as exc:
+        raise VoiceError(f"Uyandırma sözcüğü algılanamadı: {exc}") from exc
+
 
 def _local(audio_wav: bytes) -> str:
     model = _get_local_model()
