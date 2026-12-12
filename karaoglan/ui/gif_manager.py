@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
     QPushButton, QVBoxLayout, QWidget,
@@ -97,9 +98,7 @@ class GifManagerDialog(QDialog):
             self.rows.addWidget(row_widget)
 
         self.path_label = QLabel(f"GIF klasörü: {gif_directory()}")
-        self.path_label.setTextInteractionFlags(
-            self.path_label.textInteractionFlags() | self.path_label.TextInteractionFlag.TextSelectableByMouse
-        )
+        self.path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.rows.addWidget(self.path_label)
 
     def choose_gif(self, emotion: str) -> None:
