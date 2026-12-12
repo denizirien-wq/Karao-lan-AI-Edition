@@ -30,6 +30,8 @@ def _allowed_directory(raw_path: str | None) -> Path | None:
     if not candidate_text or any(ch in candidate_text for ch in '"&|<>^%!()\r\n\0'):
         return None
     candidate = Path(candidate_text).expanduser()
+    if not candidate.is_absolute():
+        candidate = Path.home() / candidate
     try:
         target = candidate.resolve(strict=True)
         roots = [(home / name).resolve() for name in _USER_DIRS if (home / name).exists()]
