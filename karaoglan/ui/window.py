@@ -464,7 +464,7 @@ class MainWindow(QMainWindow):
                             try:
                                 text = stt.transcribe(audio)
                                 text = re.sub(
-                                    r"^\\s*(?:kara\\s*oğlan|karaoğlan|karaoglan)[\\s,:;.!-]*",
+                                    r"^\s*(?:kara\s*oğlan|karaoğlan|karaoglan)[\s,:;.!-]*",
                                     "",
                                     text,
                                     flags=re.IGNORECASE,
