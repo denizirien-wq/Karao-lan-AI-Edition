@@ -216,3 +216,11 @@ python -m karaoglan.app
 - `dosya_ac` aracı dosyaları yalnızca Masaüstü, Belgeler, İndirilenler, Resimler, Müzik ve Videolar klasörlerinde açar; her açma isteğinde onay penceresi gösterilir.
 - Masaüstü karakteri düğmesinin yanındaki **▶ Karakter yürüsün** düğmesi, karakteri ekranın alt kenarı boyunca yürütür. Karakter ekran sınırına gelince yön değiştirir. Düğmeye tekrar basarak durdurabilirsiniz; sürükleme sırasında karakter yerinde kalır.
 - Yürüyüş yalnızca masaüstü avatarını ekranda hareket ettirir; başka bir bilgisayara uzaktan bağlanmaz veya onu kontrol etmez.
+
+
+## Eklenti ve beceri merkezi
+
+- Ana penceredeki **🧰 Eklenti / Skill Merkezi** düğmesiyle beceri ekleyebilir, düzenleyebilir, devre dışı bırakabilir veya silebilirsiniz.
+- Her beceri bir ad, virgülle ayrılmış tetikleyiciler ve talimatlardan oluşur. Tetikleyici ifade kullanıcı mesajında geçtiğinde etkin becerinin talimatı o isteğe eklenir; en fazla üç beceri uygulanır.
+- Beceri dosyaları `~/.karaoglan/skills/` klasöründe JSON olarak tutulur. Windows'ta bu genellikle `%USERPROFILE%\\.karaoglan\\skills` konumudur. Uygulamadaki **Klasörü aç** düğmesi doğru konumu açar.
+- Bu merkez talimat becerilerini yönetir; içindeki metin Python kodu olarak çalıştırılmaz ve yeni sistem araçları kurmaz. Bulut sohbet sağlayıcısı seçiliyse eşleşen beceri talimatı ilgili istekle birlikte sağlayıcıya gönderilir.
