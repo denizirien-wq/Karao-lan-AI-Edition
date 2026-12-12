@@ -9,8 +9,6 @@ from .registry import ToolResult, tool
 
 _MAX_OUTPUT = 6000
 _USER_DIRS = ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos")
-_SIMPLE_COMMANDS = {"whoami", "hostname", "tasklist", "systeminfo", "ipconfig"}
-
 
 def _system_exe(name: str) -> str | None:
     root = os.environ.get("SystemRoot")
