@@ -117,23 +117,29 @@ class DesktopAvatar(QWidget):
             x = (self.width() - target.width()) // 2
             p.save(); p.translate(0, bob); p.drawPixmap(x, 0, target); p.restore()
         # GIF kullanıldığında üzerine çizilen yapay mimikler kapatılır.
-            if frame.isNull():
-                face_x, face_y = 84, 105
-            blink = (self._tick % 83) in (0,1,2)
-            p.setPen(QPen(QColor(70,35,55,210), 1.2))
-            p.setBrush(QColor(255,220,230,210) if self.state == "speaking" else QColor(255,220,230,0))
+        if frame.isNull():
+            face_x, face_y = 84, 105
+            blink = (self._tick % 83) in (0, 1, 2)
+            p.setPen(QPen(QColor(70, 35, 55, 210), 1.2))
+            p.setBrush(QColor(255, 220, 230, 210) if self.state == "speaking" else QColor(255, 220, 230, 0))
             if blink:
-                p.drawLine(face_x-13,face_y-12,face_x-5,face_y-12); p.drawLine(face_x+5,face_y-12,face_x+13,face_y-12)
+                p.drawLine(face_x - 13, face_y - 12, face_x - 5, face_y - 12)
+                p.drawLine(face_x + 5, face_y - 12, face_x + 13, face_y - 12)
             if self.state == "speaking":
                 mouth_h = 2 + int(7 * (0.5 + 0.5 * math.sin(self._tick * 1.7)))
-                p.setBrush(QColor(95,22,48,225)); p.setPen(QPen(QColor(255,170,205,230),1))
-                p.drawEllipse(face_x-5,face_y+5,10,mouth_h)
+                p.setBrush(QColor(95, 22, 48, 225))
+                p.setPen(QPen(QColor(255, 170, 205, 230), 1))
+                p.drawEllipse(face_x - 5, face_y + 5, 10, mouth_h)
             elif self.state == "listening":
-                p.setBrush(QColor(255,170,205,210)); p.drawEllipse(face_x-3,face_y+7,6,3)
+                p.setBrush(QColor(255, 170, 205, 210))
+                p.drawEllipse(face_x - 3, face_y + 7, 6, 3)
             elif self.state == "thinking":
-                p.setBrush(Qt.BrushStyle.NoBrush); p.drawArc(face_x-5,face_y+4,11,7,15*16,150*16)
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawArc(face_x - 5, face_y + 4, 11, 7, 15 * 16, 150 * 16)
             if self.state == "speaking":
-                p.setPen(QPen(QColor(255,125,230,int(100+120*pulse)),3)); p.drawArc(3,65,20,65,70*16,220*16); p.drawArc(145,65,20,65,70*16,220*16)
+                p.setPen(QPen(QColor(255, 125, 230, int(100 + 120 * pulse)), 3))
+                p.drawArc(3, 65, 20, 65, 70 * 16, 220 * 16)
+                p.drawArc(145, 65, 20, 65, 70 * 16, 220 * 16)
         p.setPen(QPen(QColor(255,160,235,210),1)); p.setFont(QFont("Segoe UI",9,QFont.Weight.Bold))
         p.drawText(0,234,168,16,Qt.AlignmentFlag.AlignCenter,"HUNHAX • "+("HANCOCK" if self.character=="hancock" else "BENYAMİN"))
 
