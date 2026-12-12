@@ -76,6 +76,8 @@ class MainWindow(QMainWindow):
         self.live_btn = QPushButton("● Gemini Live Başlat")
         self.update_btn = QPushButton("↻ Güncellemeleri denetle")
         self.avatar_btn = QPushButton("Masaüstü karakteri")
+        self.walk_btn = QPushButton("▶ Karakter yürüsün")
+        self.walk_btn.setCheckable(True)
         self.character_btn = QPushButton("Karakter: Hancock")
         self.sleep_btn = QPushButton("☾ Bilgisayarı uyut")
         self.wake_btn = QPushButton("☼ Uyanma bilgisi")
@@ -104,7 +106,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn)
+        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.walk_btn); left.addWidget(self.commands_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -141,6 +143,7 @@ class MainWindow(QMainWindow):
         self.avatar = DesktopAvatar()
         self.avatar.activated.connect(self._show_main_from_avatar)
         self.avatar_btn.clicked.connect(self.toggle_avatar)
+        self.walk_btn.toggled.connect(self.toggle_avatar_walking)
         self.commands_btn.clicked.connect(self.open_command_center)
         self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
         self.character = self.character_settings.value("character", "hancock")
@@ -352,11 +355,20 @@ class MainWindow(QMainWindow):
 
     def toggle_avatar(self) -> None:
         if self.avatar.isVisible():
+            self.avatar.set_walking(False)
+            self.walk_btn.setChecked(False)
             self.avatar.hide(); self.avatar_btn.setText("Masaüstü karakteri")
         else:
             self.avatar.move(self.screen().availableGeometry().right() - self.avatar.width() - 24,
                              self.screen().availableGeometry().bottom() - self.avatar.height() - 24)
             self.avatar.show(); self.avatar_btn.setText("Karakteri gizle")
+
+    def toggle_avatar_walking(self, enabled: bool) -> None:
+        self.avatar.set_walking(enabled)
+        self.walk_btn.setText("⏸ Karakteri durdur" if enabled else "▶ Karakter yürüsün")
+        if enabled and not self.avatar.isVisible():
+            self.avatar.show()
+            self.avatar_btn.setText("Karakteri gizle")
 
     def add(self, text: str) -> None:
         if text == "__update_check_finished__":
