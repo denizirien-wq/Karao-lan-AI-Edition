@@ -15,6 +15,20 @@ class Router:
         ]
         self.worker = next((p for p in providers if p.name == "groq"), None)
 
+    def should_plan_tool(self, messages: list[Message]) -> bool:
+        """Skip the extra planner round-trip for ordinary conversation."""
+        latest_user = next((m.content for m in reversed(messages) if m.role == "user"), "")
+        text = " ".join(latest_user.casefold().split())
+        cues = (
+            "cmd", "komut istemi", "terminal", "uygulama", "not defteri", "hesap makinesi",
+            "ekran görüntüsü", "screenshot", "dosya", "klasör", "cpu", "ram", "disk",
+            "sistem durumu", "bilgisayar", "pc ", "ses seviyesi", "ses düzeyi",
+            "sesi kıs", "sesi aç", "ipconfig", "ip adresi", "ping ", "internet bağlantısı",
+            "wi-fi", "wifi", "android cihaz", "uykuya al", "uyut", "kapat", "uyan",
+            "yeniden başlat", "başlat", "çalıştır", "aç",
+        )
+        return any(cue in text for cue in cues)
+
     def complete(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> Reply:
         ordered = ([self.speaker] if self.speaker else []) + self.fallbacks
         errors: list[str] = []
