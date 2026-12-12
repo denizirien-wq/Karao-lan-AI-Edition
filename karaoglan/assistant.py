@@ -89,7 +89,14 @@ class Assistant:
             request_messages = [Message("system", "\n".join(instructions))] + self.history
             # Groq yalnızca araç çağrısı üretir. Serbest metin yanıtı kullanıcıya gösterilmez.
             try:
-                planned = self.router.plan_tool(request_messages, specs) if hasattr(self.router, "plan_tool") else None
+                can_plan_tool = (
+                    hasattr(self.router, "plan_tool")
+                    and (
+                        not hasattr(self.router, "should_plan_tool")
+                        or self.router.should_plan_tool(request_messages)
+                    )
+                )
+                planned = self.router.plan_tool(request_messages, specs) if can_plan_tool else None
                 self.last_worker_error = ""
             except ProviderError as exc:
                 planned = None
