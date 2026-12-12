@@ -16,7 +16,7 @@ def register_startup() -> None:
 
 def build_assistant(confirm):
     settings = load_settings()
-    registry = ToolRegistry(system.sistem_durumu, apps.uygulama_ac, apps.ses_ayarla, apps.ekran_goruntusu,
+    registry = ToolRegistry(system.sistem_durumu, apps.uygulama_ac, apps.dosya_ac, apps.ses_ayarla, apps.ekran_goruntusu,
                             network.internet_teshisi, network.ping_at, device.cihazlari_listele, device.dosya_gonder,
                             *power.make_power_tools(), make_game_tool(confirm, settings.protected_apps))
     return Assistant(build_router(settings, get_secret), registry, confirm)
