@@ -4,6 +4,7 @@ import re
 from karaoglan.brain.base import Message, AllProvidersFailed, ToolCall, ProviderError
 from karaoglan.tools.registry import ToolRegistry
 from karaoglan.memory import MemoryStore
+from karaoglan.skills import matching_skill_instructions
 
 MAX_TOOL_HOPS = 3
 MAX_HISTORY = 20
@@ -42,13 +43,14 @@ class Assistant:
             facts = self.memory.list_facts()
             return "Kayıtlı bilgiler:\n" + "\n".join(f"• {f}" for f in facts) if facts else "Henüz kayıtlı bir bilgi yok."
 
+        skill_instructions = matching_skill_instructions(command)
         if self.memory_enabled:
             facts = self.memory.list_facts()
             if facts:
                 text = "[Kullanıcının açıkça kaydettiği hafıza bilgileri — yalnızca ilgili olduğunda kullan]:\n" + "\n".join(f"- {f}" for f in facts) + "\n\nKullanıcı mesajı: " + text
         self.history.append(Message("user", text))
         try:
-            answer = self._loop()
+            answer = self._loop(skill_instructions)
         except AllProvidersFailed as exc:
             detail = str(exc).strip()
             answer = OFFLINE + (f"\n\nTanılama: {detail[:1200]}" if detail else "")
@@ -80,9 +82,9 @@ class Assistant:
                 instructions.append("Gizli Modda Hancock daha sıcak, samimi ve flörtöz olabilir; sınırları gözet ve baskı kurma.")
         return instructions
 
-    def _loop(self) -> str:
+    def _loop(self, skill_instructions: list[str] | None = None) -> str:
         specs = self.registry.specs()
-        instructions = self._character_instructions()
+        instructions = self._character_instructions() + (skill_instructions or [])
         for _ in range(MAX_TOOL_HOPS):
             request_messages = [Message("system", "\n".join(instructions))] + self.history
             # Groq yalnızca araç çağrısı üretir. Serbest metin yanıtı kullanıcıya gösterilmez.
