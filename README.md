@@ -224,3 +224,12 @@ python -m karaoglan.app
 - Her beceri bir ad, virgülle ayrılmış tetikleyiciler ve talimatlardan oluşur. Tetikleyici ifade kullanıcı mesajında geçtiğinde etkin becerinin talimatı o isteğe eklenir; en fazla üç beceri uygulanır.
 - Beceri dosyaları `~/.karaoglan/skills/` klasöründe JSON olarak tutulur. Windows'ta bu genellikle `%USERPROFILE%\\.karaoglan\\skills` konumudur. Uygulamadaki **Klasörü aç** düğmesi doğru konumu açar.
 - Bu merkez talimat becerilerini yönetir; içindeki metin Python kodu olarak çalıştırılmaz ve yeni sistem araçları kurmaz. Bulut sohbet sağlayıcısı seçiliyse eşleşen beceri talimatı ilgili istekle birlikte sağlayıcıya gönderilir.
+
+
+## Sesli CMD komutları
+
+- **🎙 Sürekli Dinle** veya **🔔 Uyandırma** modunu açın. Uyandırma modunda önce “Karaoğlan”, sonra komutunuzu söyleyin.
+- “CMD'de kullanıcı adımı göster”, “CMD'de IP ayarlarını göster”, “İndirilenler klasörünü listele” veya “CMD'de şu adrese ping at: example.com” gibi istekler verilebilir.
+- Karaoğlan çalıştıracağı komutu onay penceresinde gösterir. **Onayla** seçilmeden komut çalışmaz; mevcut sesli parola seçeneği de kullanılabilir.
+- Yalnızca `whoami`, `hostname`, `ipconfig`, `tasklist`, `systeminfo`, kullanıcı klasörleriyle sınırlı `dir` ve dört paketle sınırlı `ping` komutları açıktır. Komut zincirleri, betikler, yönetici komutları ve dosya silme/değiştirme komutları desteklenmez.
+- Bu araç Windows'a özgüdür. Komut çıktısı sınırlandırılır ve asistanın yanıtı seçili sohbet sağlayıcısına gönderilebilir.
