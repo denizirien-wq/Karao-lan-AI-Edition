@@ -11,7 +11,7 @@ def _edge_tts(text: str, voice: str | None = None) -> None:
     os.close(fd)
     async def create():
         communicate = edge_tts.Communicate(text, voice, rate="+0%")
-        await asyncio.wait_for(communicate.save(out), timeout=35)
+        await asyncio.wait_for(communicate.save(out), timeout=12)
     try:
         asyncio.run(create())
         if not pygame.mixer.get_init():
@@ -61,9 +61,9 @@ def speak(text: str, piper_fn=None, system_fn=None, edge_fn=None, voice: str | N
     if edge_fn is not None or (piper_fn is None and system_fn is None):
         edge_speaker = edge_fn or (lambda value: _edge_tts(value, voice))
         if voice:
-            # Karaktere özel ses seçildiyse cinsiyeti belirsiz Piper modeline düşme.
+            # Yerel Windows sesi ilk kelimeyi daha çabuk başlatır; Edge çevrimiçi yedektir.
             system_speaker = system_fn or (lambda value: _system_voice(value, gender))
-            order = (edge_speaker, system_speaker)
+            order = (system_speaker, edge_speaker)
         else:
             order = (edge_speaker, piper_fn or _piper, system_fn or _system_voice)
     else:
