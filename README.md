@@ -208,3 +208,11 @@ python -m karaoglan.app
 ```
 
 İlk denemede **🎙 Sürekli Dinle** ile başlayın. Mikrofon izinlerini ve giriş aygıtını kontrol edin. Uyandırma modunu ayrıca deneyin; ilk yerel model yüklemesi zaman alabilir.
+
+
+## Masaüstü işlemleri ve karakter yürüyüşü
+
+- Sohbette izinli listedeki uygulamaları açmasını, ses seviyesini değiştirmesini veya ekran görüntüsü almasını isteyebilirsiniz.
+- `dosya_ac` aracı dosyaları yalnızca Masaüstü, Belgeler, İndirilenler, Resimler, Müzik ve Videolar klasörlerinde açar; her açma isteğinde onay penceresi gösterilir.
+- Masaüstü karakteri düğmesinin yanındaki **▶ Karakter yürüsün** düğmesi, karakteri ekranın alt kenarı boyunca yürütür. Karakter ekran sınırına gelince yön değiştirir. Düğmeye tekrar basarak durdurabilirsiniz; sürükleme sırasında karakter yerinde kalır.
+- Yürüyüş yalnızca masaüstü avatarını ekranda hareket ettirir; başka bir bilgisayara uzaktan bağlanmaz veya onu kontrol etmez.
