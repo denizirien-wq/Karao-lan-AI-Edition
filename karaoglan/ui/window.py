@@ -10,6 +10,7 @@ from karaoglan.tools import power
 from karaoglan.ui.avatar import DesktopAvatar
 from karaoglan.ui.command_center import CommandCenterDialog, load_custom_commands
 from karaoglan.ui.skill_center import SkillCenterDialog
+from karaoglan.ui.gif_manager import GifManagerDialog
 from karaoglan.ui import private_mode
 from karaoglan.voice.gemini_live import GeminiLiveSession, GeminiLiveError
 from karaoglan.config import get_secret, set_secret, load_settings
@@ -77,8 +78,7 @@ class MainWindow(QMainWindow):
         self.live_btn = QPushButton("● Gemini Live Başlat")
         self.update_btn = QPushButton("↻ Güncellemeleri denetle")
         self.avatar_btn = QPushButton("Masaüstü karakteri")
-        self.walk_btn = QPushButton("▶ Karakter yürüsün")
-        self.walk_btn.setCheckable(True)
+        self.gif_btn = QPushButton("🎭 Duygu GIF'leri")
         self.character_btn = QPushButton("Karakter: Hancock")
         self.sleep_btn = QPushButton("☾ Bilgisayarı uyut")
         self.wake_btn = QPushButton("☼ Uyanma bilgisi")
@@ -108,7 +108,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.walk_btn); left.addWidget(self.commands_btn); left.addWidget(self.skills_btn)
+        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.commands_btn); left.addWidget(self.skills_btn); left.addWidget(self.gif_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -145,9 +145,9 @@ class MainWindow(QMainWindow):
         self.avatar = DesktopAvatar()
         self.avatar.activated.connect(self._show_main_from_avatar)
         self.avatar_btn.clicked.connect(self.toggle_avatar)
-        self.walk_btn.toggled.connect(self.toggle_avatar_walking)
-        self.commands_btn.clicked.connect(self.open_command_center)
+         self.commands_btn.clicked.connect(self.open_command_center)
         self.skills_btn.clicked.connect(self.open_skill_center)
+        self.gif_btn.clicked.connect(self.open_gif_manager)
         self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
         self.character = self.character_settings.value("character", "hancock")
         if self.character not in ("hancock", "benyamin"):
@@ -352,6 +352,12 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             self.add("Beceri ayarları kaydedildi. Beceriler, eşleşen yeni isteklerde uygulanır.")
 
+    def open_gif_manager(self) -> None:
+        dialog = GifManagerDialog(self)
+        dialog.exec()
+        self.avatar.reload_gifs()
+        self.add("Karakter GIF eşlemeleri yenilendi.")
+
     def _resolve_custom_command(self, text: str) -> str:
         normalized = " ".join(text.casefold().strip().split())
         for item in load_custom_commands():
@@ -363,20 +369,11 @@ class MainWindow(QMainWindow):
 
     def toggle_avatar(self) -> None:
         if self.avatar.isVisible():
-            self.avatar.set_walking(False)
-            self.walk_btn.setChecked(False)
             self.avatar.hide(); self.avatar_btn.setText("Masaüstü karakteri")
         else:
             self.avatar.move(self.screen().availableGeometry().right() - self.avatar.width() - 24,
                              self.screen().availableGeometry().bottom() - self.avatar.height() - 24)
             self.avatar.show(); self.avatar_btn.setText("Karakteri gizle")
-
-    def toggle_avatar_walking(self, enabled: bool) -> None:
-        self.avatar.set_walking(enabled)
-        self.walk_btn.setText("⏸ Karakteri durdur" if enabled else "▶ Karakter yürüsün")
-        if enabled and not self.avatar.isVisible():
-            self.avatar.show()
-            self.avatar_btn.setText("Karakteri gizle")
 
     def add(self, text: str) -> None:
         if text == "__update_check_finished__":
@@ -592,12 +589,28 @@ class MainWindow(QMainWindow):
         self.input.setEnabled(not busy); self.send_btn.setEnabled(not busy)
         self.talk_btn.setEnabled(True); self.wake_mode_btn.setEnabled(True)
 
+    @staticmethod
+    def _emotion_for_reply(text: str) -> str | None:
+        lowered = text.casefold()
+        rules = (
+            ("crying", ("😭", "ağlıyorum", "gözyaşı", "başın sağ olsun")),
+            ("embarrassed", ("😳", "🙈", "utandım", "mahcup", "kızardım")),
+            ("surprised", ("😲", "😮", "şaşırdım", "şaşırtıcı")),
+            ("laughing", ("😂", "🤣", "hahaha", "komik", "güldüm")),
+            ("sad", ("😔", "😢", "üzgünüm", "üzüldüm", "üzücü")),
+            ("happy", ("😊", "🎉", "sevindim", "mutluyum", "harika")),
+        )
+        for emotion, markers in rules:
+            if any(marker in lowered for marker in markers):
+                return emotion
+        return None
+
     @Slot(str)
     def on_reply(self, answer: str) -> None:
         self._set_busy(False)
         if answer:
             self.add(f"Karaoğlan: {answer}")
-            self.avatar.set_state("speaking")
+            self.avatar.set_state(self._emotion_for_reply(answer) or "speaking")
             character_for_reply = self.character
             def speak_and_reset():
                 voice = 'tr-TR-EmelNeural' if character_for_reply == 'hancock' else 'tr-TR-AhmetNeural'
