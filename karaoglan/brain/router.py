@@ -1,3 +1,4 @@
+import re
 from __future__ import annotations
 
 from .base import LLMProvider, Message, ToolSpec, Reply, ProviderError, AllProvidersFailed
@@ -25,9 +26,15 @@ class Router:
             "sistem durumu", "bilgisayar", "pc ", "ses seviyesi", "ses düzeyi",
             "sesi kıs", "sesi aç", "ipconfig", "ip adresi", "ping ", "internet bağlantısı",
             "wi-fi", "wifi", "android cihaz", "uykuya al", "uyut", "kapat", "uyan",
-            "yeniden başlat", "başlat", "çalıştır", "aç",
+            "yeniden başlat",
         )
-        return any(cue in text for cue in cues)
+        action_words = {
+            "aç", "açar", "açsana", "açabilir", "başlat", "başlatır",
+            "çalıştır", "çalıştırır", "kapat", "kapatır", "uyut", "uyandır",
+            "listele", "ping",
+        }
+        words = set(re.findall(r"[a-zçğıöşü0-9]+", text))
+        return any(cue in text for cue in cues) or bool(words & action_words)
 
     def complete(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> Reply:
         ordered = ([self.speaker] if self.speaker else []) + self.fallbacks
