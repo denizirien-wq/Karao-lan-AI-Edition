@@ -25,3 +25,15 @@ class RouterTests(unittest.TestCase):
         from karaoglan.brain.groq import GroqProvider
         nokey = GroqProvider(api_key=None, model="m")
         self.assertEqual(Router([nokey, Fake("b", Reply("B", None))]).complete(M, []).text, "B")
+
+    def test_groq_is_not_used_for_chat_fallback(self):
+        groq = Fake("groq", Reply("Groq sohbet yanıtı", None))
+        with self.assertRaises(AllProvidersFailed):
+            Router([groq]).complete(M, [])
+        self.assertEqual(groq.calls, 0)
+
+    def test_groq_remains_available_for_tool_planning(self):
+        groq = Fake("groq", Reply("plan", None))
+        router = Router([groq])
+        self.assertIsNone(router.plan_tool(M, [object()]))
+        self.assertEqual(groq.calls, 1)
