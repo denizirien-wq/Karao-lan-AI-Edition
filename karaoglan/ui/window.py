@@ -9,6 +9,7 @@ from karaoglan.voice import stt, tts
 from karaoglan.tools import power
 from karaoglan.ui.avatar import DesktopAvatar
 from karaoglan.ui.command_center import CommandCenterDialog, load_custom_commands
+from karaoglan.ui.skill_center import SkillCenterDialog
 from karaoglan.ui import private_mode
 from karaoglan.voice.gemini_live import GeminiLiveSession, GeminiLiveError
 from karaoglan.config import get_secret, set_secret, load_settings
@@ -83,6 +84,7 @@ class MainWindow(QMainWindow):
         self.wake_btn = QPushButton("☼ Uyanma bilgisi")
         self.optimize_btn = QPushButton("⚡ PC'yi optimize et")
         self.commands_btn = QPushButton("🧩 Komut Merkezi")
+        self.skills_btn = QPushButton("🧰 Eklenti / Skill Merkezi")
         self.brand = QLabel("✦ KARAOĞLAN AI  <span style='color:#ff477f'>v0.5</span>"); self.brand.setObjectName("brand")
         self.brand.setTextFormat(Qt.TextFormat.RichText)
         self.tagline = QLabel("HUNHAX • PERSONAL AI COMPANION"); self.tagline.setObjectName("tagline")
@@ -106,7 +108,7 @@ class MainWindow(QMainWindow):
             elif "Araçlar" in label: button.clicked.connect(self.on_translate_text)
             elif "Ayarlar" in label: button.clicked.connect(lambda: self.menuBar().actions()[0].menu().popup(self.mapToGlobal(self.rect().topLeft())))
             else: button.clicked.connect(lambda: self.input.setFocus())
-        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.walk_btn); left.addWidget(self.commands_btn)
+        left.addSpacing(10); left.addWidget(self.wake_mode_btn); left.addWidget(self.live_btn); left.addWidget(self.avatar_btn); left.addWidget(self.walk_btn); left.addWidget(self.commands_btn); left.addWidget(self.skills_btn)
         left.addWidget(self.sleep_btn); left.addWidget(self.wake_btn); left.addWidget(self.optimize_btn); left.addStretch(1)
         body.addLayout(left)
 
@@ -145,6 +147,7 @@ class MainWindow(QMainWindow):
         self.avatar_btn.clicked.connect(self.toggle_avatar)
         self.walk_btn.toggled.connect(self.toggle_avatar_walking)
         self.commands_btn.clicked.connect(self.open_command_center)
+        self.skills_btn.clicked.connect(self.open_skill_center)
         self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
         self.character = self.character_settings.value("character", "hancock")
         if self.character not in ("hancock", "benyamin"):
@@ -343,6 +346,11 @@ class MainWindow(QMainWindow):
         dialog = CommandCenterDialog(self)
         if dialog.exec():
             self.add("Komut Merkezi güncellendi. Yeni komutlar yazılı ve sesli girişte kullanılabilir.")
+
+    def open_skill_center(self) -> None:
+        dialog = SkillCenterDialog(self)
+        dialog.exec()
+        self.add("Beceri ayarları kaydedildi. Beceriler, eşleşen yeni isteklerde uygulanır.")
 
     def _resolve_custom_command(self, text: str) -> str:
         normalized = " ".join(text.casefold().strip().split())
