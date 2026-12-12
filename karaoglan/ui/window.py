@@ -349,8 +349,8 @@ class MainWindow(QMainWindow):
 
     def open_skill_center(self) -> None:
         dialog = SkillCenterDialog(self)
-        dialog.exec()
-        self.add("Beceri ayarları kaydedildi. Beceriler, eşleşen yeni isteklerde uygulanır.")
+        if dialog.exec():
+            self.add("Beceri ayarları kaydedildi. Beceriler, eşleşen yeni isteklerde uygulanır.")
 
     def _resolve_custom_command(self, text: str) -> str:
         normalized = " ".join(text.casefold().strip().split())
