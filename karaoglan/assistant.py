@@ -43,7 +43,7 @@ class Assistant:
             facts = self.memory.list_facts()
             return "Kayıtlı bilgiler:\n" + "\n".join(f"• {f}" for f in facts) if facts else "Henüz kayıtlı bir bilgi yok."
 
-        skill_instructions = matching_skill_instructions(command)
+        skill_instructions = [] if self.private_mode_enabled else matching_skill_instructions(command)
         if self.memory_enabled:
             facts = self.memory.list_facts()
             if facts:
