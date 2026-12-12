@@ -1,9 +1,10 @@
 from __future__ import annotations
 import math
 from PySide6.QtCore import Qt, QTimer, QPoint, Signal
-from PySide6.QtGui import QColor, QPainter, QPen, QFont, QPixmap, QBrush
+from PySide6.QtGui import QColor, QPainter, QPen, QFont, QPixmap, QBrush, QMovie
 from PySide6.QtWidgets import QWidget, QLabel
 from pathlib import Path
+from .gif_manager import gif_path
 
 class DesktopAvatar(QWidget):
     """Hafif masaüstü karakteri; durum, ağız ve mimik animasyonları içerir."""
@@ -17,8 +18,8 @@ class DesktopAvatar(QWidget):
         self.cpu = self.ram = 0
         self._tick = 0
         self._drag_pos: QPoint | None = None
-        self.walking = False
-        self._walk_direction = 1
+        self._movies: dict[tuple[str, str], QMovie] = {}
+        self._active_movie: QMovie | None = None
         base = Path(__file__).parent
         self.portraits = {"hancock": QPixmap(str(base / "boa_secretary.png")), "benyamin": QPixmap(str(base / "benyamin.svg"))}
         self.portrait = self.portraits["hancock"]
@@ -34,16 +35,64 @@ class DesktopAvatar(QWidget):
 
     def set_character(self, character: str):
         self.character = character if character in {"hancock", "benyamin"} else "hancock"
-        self.portrait = self.portraits[self.character]; self.update()
-
-    def set_walking(self, enabled: bool):
-        self.walking = bool(enabled)
+        self.portrait = self.portraits[self.character]
+        self._set_active_movie()
         self.update()
 
+    def _movie_for(self, emotion: str) -> QMovie | None:
+        key = (self.character, emotion)
+        if key in self._movies:
+            return self._movies[key]
+        try:
+            path = gif_path(self.character, emotion)
+        except ValueError:
+            return None
+        if not path.is_file():
+            return None
+        movie = QMovie(str(path))
+        movie.setCacheMode(QMovie.CacheMode.CacheNone)
+        if not movie.isValid():
+            return None
+        movie.frameChanged.connect(lambda _frame: self.update())
+        movie.finished.connect(lambda current=movie: current.start())
+        self._movies[key] = movie
+        return movie
+
+    def _set_active_movie(self):
+        movie = self._movie_for(self.state)
+        if movie is None and self.state in {
+            "happy", "laughing", "sad", "crying", "embarrassed", "surprised"
+        }:
+            movie = self._movie_for("speaking")
+        if movie is self._active_movie:
+            return
+        if self._active_movie is not None:
+            self._active_movie.stop()
+        self._active_movie = movie
+        if movie is not None:
+            movie.start()
+
     def set_state(self, state: str):
-        self.state = state if state in {"idle", "listening", "thinking", "speaking"} else "idle"
-        labels = {"idle":"HAZIR • SİZİ DİNLİYORUM","listening":"🎙 DİNLİYORUM...","thinking":"✦ DÜŞÜNÜYORUM...","speaking":"♥ KONUŞUYORUM..."}
-        self.status.setText(labels[self.state]); self.update()
+        allowed = {
+            "idle", "listening", "thinking", "speaking",
+            "happy", "laughing", "sad", "crying", "embarrassed", "surprised",
+        }
+        self.state = state if state in allowed else "idle"
+        labels = {
+            "idle": "HAZIR • SİZİ DİNLİYORUM",
+            "listening": "🎙 DİNLİYORUM...",
+            "thinking": "✦ DÜŞÜNÜYORUM...",
+            "speaking": "♥ KONUŞUYORUM...",
+            "happy": "☺ MUTLU",
+            "laughing": "☺ GÜLÜYOR",
+            "sad": "☹ ÜZGÜN",
+            "crying": "☹ AĞLIYOR",
+            "embarrassed": "☺ UTANIYOR",
+            "surprised": "✦ ŞAŞIRDI",
+        }
+        self.status.setText(labels[self.state])
+        self._set_active_movie()
+        self.update()
 
     def _refresh_stats(self):
         try:
@@ -54,17 +103,6 @@ class DesktopAvatar(QWidget):
 
     def _animate(self):
         self._tick += 1
-        if self.walking and self.state == "idle" and self._drag_pos is None:
-            screen = self.screen()
-            if screen is not None:
-                bounds = screen.availableGeometry()
-                min_x = bounds.left() + 10
-                max_x = max(min_x, bounds.right() - self.width() - 10)
-                next_x = self.x() + self._walk_direction * 2
-                if next_x <= min_x or next_x >= max_x:
-                    self._walk_direction *= -1
-                    next_x = max(min_x, min(max_x, next_x))
-                self.move(next_x, bounds.bottom() - self.height() - 24)
         self.update()
 
     def paintEvent(self, event):
@@ -72,27 +110,30 @@ class DesktopAvatar(QWidget):
         pulse = .5 + .5 * math.sin(self._tick / 7)
         bob = math.sin(self._tick / 9) * (1.5 if self.state == "idle" else 0.7)
         p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(220,80,230,int(18+22*pulse))); p.drawEllipse(5,3,158,232)
-        if not self.portrait.isNull():
-            target = self.portrait.scaled(158,232,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)
-            x = (self.width()-target.width())//2
-            p.save(); p.translate(0,bob); p.drawPixmap(x,0,target); p.restore()
-        # Stilize mimik katmanı: ağız animasyonu ve göz kırpma; portre varlığı korunur.
-        face_x, face_y = 84, 105
-        blink = (self._tick % 83) in (0,1,2)
-        p.setPen(QPen(QColor(70,35,55,210), 1.2))
-        p.setBrush(QColor(255,220,230,210) if self.state == "speaking" else QColor(255,220,230,0))
-        if blink:
-            p.drawLine(face_x-13,face_y-12,face_x-5,face_y-12); p.drawLine(face_x+5,face_y-12,face_x+13,face_y-12)
-        if self.state == "speaking":
-            mouth_h = 2 + int(7 * (0.5 + 0.5 * math.sin(self._tick * 1.7)))
-            p.setBrush(QColor(95,22,48,225)); p.setPen(QPen(QColor(255,170,205,230),1))
-            p.drawEllipse(face_x-5,face_y+5,10,mouth_h)
-        elif self.state == "listening":
-            p.setBrush(QColor(255,170,205,210)); p.drawEllipse(face_x-3,face_y+7,6,3)
-        elif self.state == "thinking":
-            p.setBrush(Qt.BrushStyle.NoBrush); p.drawArc(face_x-5,face_y+4,11,7,15*16,150*16)
-        if self.state == "speaking":
-            p.setPen(QPen(QColor(255,125,230,int(100+120*pulse)),3)); p.drawArc(3,65,20,65,70*16,220*16); p.drawArc(145,65,20,65,70*16,220*16)
+        frame = self._active_movie.currentPixmap() if self._active_movie else QPixmap()
+        source = frame if not frame.isNull() else self.portrait
+        if not source.isNull():
+            target = source.scaled(158, 232, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            x = (self.width() - target.width()) // 2
+            p.save(); p.translate(0, bob); p.drawPixmap(x, 0, target); p.restore()
+        # GIF kullanıldığında üzerine çizilen yapay mimikler kapatılır.
+            if frame.isNull():
+                face_x, face_y = 84, 105
+            blink = (self._tick % 83) in (0,1,2)
+            p.setPen(QPen(QColor(70,35,55,210), 1.2))
+            p.setBrush(QColor(255,220,230,210) if self.state == "speaking" else QColor(255,220,230,0))
+            if blink:
+                p.drawLine(face_x-13,face_y-12,face_x-5,face_y-12); p.drawLine(face_x+5,face_y-12,face_x+13,face_y-12)
+            if self.state == "speaking":
+                mouth_h = 2 + int(7 * (0.5 + 0.5 * math.sin(self._tick * 1.7)))
+                p.setBrush(QColor(95,22,48,225)); p.setPen(QPen(QColor(255,170,205,230),1))
+                p.drawEllipse(face_x-5,face_y+5,10,mouth_h)
+            elif self.state == "listening":
+                p.setBrush(QColor(255,170,205,210)); p.drawEllipse(face_x-3,face_y+7,6,3)
+            elif self.state == "thinking":
+                p.setBrush(Qt.BrushStyle.NoBrush); p.drawArc(face_x-5,face_y+4,11,7,15*16,150*16)
+            if self.state == "speaking":
+                p.setPen(QPen(QColor(255,125,230,int(100+120*pulse)),3)); p.drawArc(3,65,20,65,70*16,220*16); p.drawArc(145,65,20,65,70*16,220*16)
         p.setPen(QPen(QColor(255,160,235,210),1)); p.setFont(QFont("Segoe UI",9,QFont.Weight.Bold))
         p.drawText(0,234,168,16,Qt.AlignmentFlag.AlignCenter,"HUNHAX • "+("HANCOCK" if self.character=="hancock" else "BENYAMİN"))
 
