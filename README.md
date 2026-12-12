@@ -233,3 +233,12 @@ python -m karaoglan.app
 - Karaoğlan çalıştıracağı komutu onay penceresinde gösterir. **Onayla** seçilmeden komut çalışmaz; mevcut sesli parola seçeneği de kullanılabilir.
 - Yalnızca `whoami`, `hostname`, `ipconfig`, `tasklist`, `systeminfo`, kullanıcı klasörleriyle sınırlı `dir` ve dört paketle sınırlı `ping` komutları açıktır. Komut zincirleri, betikler, yönetici komutları ve dosya silme/değiştirme komutları desteklenmez.
 - Bu araç Windows'a özgüdür. Komut çıktısı sınırlandırılır ve asistanın yanıtı seçili sohbet sağlayıcısına gönderilebilir.
+
+
+## Ses gecikmesi ve algılama
+
+- Mikrofon yakalaması kısa bir ses ön belleği tutar; bu, cümlenin ilk hecesinin kesilme olasılığını azaltır. Cümle sonu sessizlik beklemesi 1 saniyeden 0,65 saniyeye indirildi.
+- Uyandırma sözcüğü yerel küçük Whisper modeliyle algılanır. “Karaoğlan” dedikten sonra söylenen komut Groq STT ile yazıya çevrilir; bağlantı başarısızsa daha büyük yerel model yedek olur. Uyandırma aşamasındaki ses buluta gönderilmez.
+- Groq ses tanıma isteğinin zaman aşımı 15 saniyedir. STT isteğine Türkçe ve uygulamadaki yaygın komut adları için bağlam verilir.
+- Normal sohbetlerde araç planlayıcısı çağrılmaz; PC işlemi olabilecek ifadelerde devreye girer. Bu, sıradan konuşmalardaki gereksiz ikinci model çağrısını önler.
+- Yanıt sesi önce varsa yerel Türkçe Windows sesiyle başlar. Bu kullanılamazsa Edge TTS denenir; çevrimiçi ses isteği 12 saniyede zaman aşımına uğrar.
