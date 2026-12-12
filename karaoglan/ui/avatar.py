@@ -72,6 +72,16 @@ class DesktopAvatar(QWidget):
         if movie is not None:
             movie.start()
 
+    def reload_gifs(self):
+        if self._active_movie is not None:
+            self._active_movie.stop()
+        for movie in self._movies.values():
+            movie.stop()
+        self._movies.clear()
+        self._active_movie = None
+        self._set_active_movie()
+        self.update()
+
     def set_state(self, state: str):
         allowed = {
             "idle", "listening", "thinking", "speaking",
