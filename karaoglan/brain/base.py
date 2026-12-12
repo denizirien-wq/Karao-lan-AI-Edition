@@ -66,7 +66,7 @@ def http_post_json(url: str, headers: dict, body: dict, timeout: float = 25.0) -
                 raise ProviderError(
                     "HTTP 503 / UNAVAILABLE: Gemini sunucusu şu anda aşırı yoğun. "
                     "Bu API anahtarının yanlış olduğu anlamına gelmez; kısa süre sonra yeniden dene. "
-                    "Karaoğlan sıradaki sağlayıcıya (Groq) otomatik geçiş yapmayı denedi."
+                    "Yapılandırılmışsa başka bir sohbet sağlayıcısına otomatik geçiş denenecek."
                 ) from e
             try:
                 detail = e.read().decode("utf-8", errors="replace")[:1200]
