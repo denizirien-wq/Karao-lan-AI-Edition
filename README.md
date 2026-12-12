@@ -210,12 +210,12 @@ python -m karaoglan.app
 İlk denemede **🎙 Sürekli Dinle** ile başlayın. Mikrofon izinlerini ve giriş aygıtını kontrol edin. Uyandırma modunu ayrıca deneyin; ilk yerel model yüklemesi zaman alabilir.
 
 
-## Masaüstü işlemleri ve karakter yürüyüşü
+## Masaüstü işlemleri ve karakter GIF'leri
 
 - Sohbette izinli listedeki uygulamaları açmasını, ses seviyesini değiştirmesini veya ekran görüntüsü almasını isteyebilirsiniz.
 - `dosya_ac` aracı dosyaları yalnızca Masaüstü, Belgeler, İndirilenler, Resimler, Müzik ve Videolar klasörlerinde açar; her açma isteğinde onay penceresi gösterilir.
-- Masaüstü karakteri düğmesinin yanındaki **▶ Karakter yürüsün** düğmesi, karakteri ekranın alt kenarı boyunca yürütür. Karakter ekran sınırına gelince yön değiştirir. Düğmeye tekrar basarak durdurabilirsiniz; sürükleme sırasında karakter yerinde kalır.
-- Yürüyüş yalnızca masaüstü avatarını ekranda hareket ettirir; başka bir bilgisayara uzaktan bağlanmaz veya onu kontrol etmez.
+- Ana penceredeki **🎭 Duygu GIF'leri** düğmesinden Hancock ve Benyamin için durum/duygu başına GIF seçebilirsiniz. Hazır, dinliyor, düşünüyor, konuşuyor, mutlu, gülüyor, üzgün, ağlıyor, utanıyor ve şaşırıyor durumları desteklenir.
+- GIF'ler `~/.karaoglan/character_gifs/` klasörüne kopyalanır. Duygu GIF'i yoksa karakterin sabit portresi gösterilir. Konuşma yanıtındaki duygu ifadeleri eşleşirse ilgili GIF oynatılır.
 
 
 ## Eklenti ve beceri merkezi
@@ -242,3 +242,13 @@ python -m karaoglan.app
 - Groq ses tanıma isteğinin zaman aşımı 15 saniyedir. STT isteğine Türkçe ve uygulamadaki yaygın komut adları için bağlam verilir.
 - Normal sohbetlerde araç planlayıcısı çağrılmaz; PC işlemi olabilecek ifadelerde devreye girer. Bu, sıradan konuşmalardaki gereksiz ikinci model çağrısını önler.
 - Yanıt sesi önce varsa yerel Türkçe Windows sesiyle başlar. Bu kullanılamazsa Edge TTS denenir; çevrimiçi ses isteği 12 saniyede zaman aşımına uğrar.
+
+
+## Karakter GIF'leri ekleme
+
+1. Ana pencerede **🎭 Duygu GIF'leri** düğmesine basın.
+2. Hancock veya Benyamin'i seçin.
+3. Her durumun yanındaki **GIF seç** düğmesine basıp bilgisayarınızdan animasyonlu `.gif` dosyasını seçin.
+4. Atamaları değiştirmek veya kaldırmak için aynı ekranı kullanın.
+
+Dosya başına üst sınır 20 MB'tır. GIF'ler yalnızca uygulamanın yerel kullanıcı klasörüne kopyalanır.
