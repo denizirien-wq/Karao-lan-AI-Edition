@@ -9,7 +9,10 @@ class Router:
     def __init__(self, providers: list[LLMProvider]):
         self.providers = providers
         self.speaker = next((p for p in providers if p.name == "nvidia"), None)
-        self.fallbacks = [p for p in providers if p.name in ("openai", "gemini", "groq")]
+        self.fallbacks = [
+            p for p in providers
+            if p is not self.speaker and p.name != "groq"
+        ]
         self.worker = next((p for p in providers if p.name == "groq"), None)
 
     def complete(self, messages: list[Message], tools: list[ToolSpec] | None = None) -> Reply:
