@@ -461,13 +461,23 @@ class MainWindow(QMainWindow):
                         remainder = normalized[len(matched):].strip()
                         self.bridge.info.emit("🔔 Uyandırma sözcüğü algılandı.")
                         if remainder:
-                            text = remainder
+                            try:
+                                text = stt.transcribe(audio)
+                                text = re.sub(
+                                    r"^\\s*(?:kara\\s*oğlan|karaoğlan|karaoglan)[\\s,:;.!-]*",
+                                    "",
+                                    text,
+                                    flags=re.IGNORECASE,
+                                ).strip() or remainder
+                            except stt.VoiceError:
+                                text = remainder
                         else:
                             wake_armed = True
                             self.bridge.info.emit("Seni dinliyorum; komutunu söyle.")
                             continue
                     else:
-                        text = stt.transcribe(audio) if mode == "continuous" else stt.transcribe_local(audio)
+                        # After the local wake-word check, send only the actual command for better Turkish recognition.
+                        text = stt.transcribe(audio)
                     if mode == "wake" and wake_armed:
                         wake_armed = False
                     if not text.strip():
