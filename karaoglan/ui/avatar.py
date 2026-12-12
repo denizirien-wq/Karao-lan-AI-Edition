@@ -17,6 +17,8 @@ class DesktopAvatar(QWidget):
         self.cpu = self.ram = 0
         self._tick = 0
         self._drag_pos: QPoint | None = None
+        self.walking = False
+        self._walk_direction = 1
         base = Path(__file__).parent
         self.portraits = {"hancock": QPixmap(str(base / "boa_secretary.png")), "benyamin": QPixmap(str(base / "benyamin.svg"))}
         self.portrait = self.portraits["hancock"]
@@ -34,6 +36,10 @@ class DesktopAvatar(QWidget):
         self.character = character if character in {"hancock", "benyamin"} else "hancock"
         self.portrait = self.portraits[self.character]; self.update()
 
+    def set_walking(self, enabled: bool):
+        self.walking = bool(enabled)
+        self.update()
+
     def set_state(self, state: str):
         self.state = state if state in {"idle", "listening", "thinking", "speaking"} else "idle"
         labels = {"idle":"HAZIR • SİZİ DİNLİYORUM","listening":"🎙 DİNLİYORUM...","thinking":"✦ DÜŞÜNÜYORUM...","speaking":"♥ KONUŞUYORUM..."}
@@ -47,7 +53,19 @@ class DesktopAvatar(QWidget):
         except Exception: self.metrics.setText("SİSTEM VERİSİ YOK")
 
     def _animate(self):
-        self._tick += 1; self.update()
+        self._tick += 1
+        if self.walking and self.state == "idle" and self._drag_pos is None:
+            screen = self.screen()
+            if screen is not None:
+                bounds = screen.availableGeometry()
+                min_x = bounds.left() + 10
+                max_x = max(min_x, bounds.right() - self.width() - 10)
+                next_x = self.x() + self._walk_direction * 2
+                if next_x <= min_x or next_x >= max_x:
+                    self._walk_direction *= -1
+                    next_x = max(min_x, min(max_x, next_x))
+                self.move(next_x, bounds.bottom() - self.height() - 24)
+        self.update()
 
     def paintEvent(self, event):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
