@@ -5,6 +5,8 @@ class VoiceError(Exception): ...
 
 _LOCAL_MODEL = None
 _LOCAL_MODEL_LOCK = threading.Lock()
+_LOCAL_MODEL_TIMER = None
+_LOCAL_MODEL_IDLE_SECONDS = 240
 
 def _groq(audio_wav: bytes) -> str:
     from karaoglan.config import get_secret
@@ -21,12 +23,33 @@ def _groq(audio_wav: bytes) -> str:
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())["text"].strip()
 
+def release_local_model() -> bool:
+    """Boşta kalan yerel Whisper modelini bellekten bırakır."""
+    global _LOCAL_MODEL, _LOCAL_MODEL_TIMER
+    with _LOCAL_MODEL_LOCK:
+        if _LOCAL_MODEL is None:
+            return False
+        _LOCAL_MODEL = None
+        _LOCAL_MODEL_TIMER = None
+    import gc
+    gc.collect()
+    return True
+
+def _schedule_model_release():
+    global _LOCAL_MODEL_TIMER
+    if _LOCAL_MODEL_TIMER is not None:
+        _LOCAL_MODEL_TIMER.cancel()
+    _LOCAL_MODEL_TIMER = threading.Timer(_LOCAL_MODEL_IDLE_SECONDS, release_local_model)
+    _LOCAL_MODEL_TIMER.daemon = True
+    _LOCAL_MODEL_TIMER.start()
+
 def _get_local_model():
     global _LOCAL_MODEL
     with _LOCAL_MODEL_LOCK:
         if _LOCAL_MODEL is None:
             from faster_whisper import WhisperModel
             _LOCAL_MODEL = WhisperModel("small", device="cpu", compute_type="int8")
+        _schedule_model_release()
         return _LOCAL_MODEL
 
 def _local(audio_wav: bytes) -> str:
