@@ -364,7 +364,7 @@ class MainWindow(QMainWindow):
             set_secret("deepseek", key.strip())
             QMessageBox.information(
                 self, "DeepSeek",
-                "Anahtar Windows anahtar deposuna kaydedildi. DeepSeek yeni oturumlarda NVIDIA sonrasında yedek olarak kullanılacak. API kullanımı ücretlidir."
+                "Anahtar Windows anahtar deposuna kaydedildi. DeepSeek'i etkinleştirmek için Karaoğlan'ı yeniden başlat. NVIDIA sonrasında yedek olarak kullanılacak. API kullanımı ücretlidir."
             )
         except Exception as exc:
             QMessageBox.critical(self, "DeepSeek", f"Anahtar kaydedilemedi: {exc}")
