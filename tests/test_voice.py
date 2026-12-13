@@ -23,7 +23,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_wav_bytes_writes_valid_mono_wave(self):
         import wave, io
-        payload = stt._wav_bytes([b"\\x00\\x00" * 160])
+        payload = stt._wav_bytes([bytes(2) * 160])
         with wave.open(io.BytesIO(payload), "rb") as wav:
             self.assertEqual(wav.getnchannels(), 1)
             self.assertEqual(wav.getframerate(), 16000)
