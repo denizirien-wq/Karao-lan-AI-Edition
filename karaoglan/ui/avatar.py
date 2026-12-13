@@ -20,6 +20,7 @@ class DesktopAvatar(QWidget):
         base = Path(__file__).parent
         self.portraits = {"hancock": QPixmap(str(base / "boa_secretary.png")), "benyamin": QPixmap(str(base / "benyamin.svg"))}
         self.portrait = self.portraits["hancock"]
+        self.state_portraits = {}
         self.status = QLabel("HAZIR • SİZİ DİNLİYORUM", self)
         self.status.setGeometry(7, 240, 154, 22); self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status.setStyleSheet("color:#ffe4fa;background:rgba(30,12,40,220);border:1px solid #f06bdf;border-radius:9px;font:bold 8px 'Segoe UI';")
@@ -34,9 +35,17 @@ class DesktopAvatar(QWidget):
         self.character = character if character in {"hancock", "benyamin"} else "hancock"
         self.portrait = self.portraits[self.character]; self.update()
 
+    def set_state_image(self, state: str, path: str | None):
+        if path:
+            pixmap = QPixmap(path)
+            if not pixmap.isNull(): self.state_portraits[state] = pixmap
+        else:
+            self.state_portraits.pop(state, None)
+        self.update()
+
     def set_state(self, state: str):
-        self.state = state if state in {"idle", "listening", "thinking", "speaking"} else "idle"
-        labels = {"idle":"HAZIR • SİZİ DİNLİYORUM","listening":"🎙 DİNLİYORUM...","thinking":"✦ DÜŞÜNÜYORUM...","speaking":"♥ KONUŞUYORUM..."}
+        self.state = state if state in {"idle", "listening", "thinking", "speaking", "happy", "sad", "angry", "surprised", "error"} else "idle"
+        labels = {"idle":"HAZIR • SİZİ DİNLİYORUM","listening":"🎙 DİNLİYORUM...","thinking":"✦ DÜŞÜNÜYORUM...","speaking":"♥ KONUŞUYORUM...","happy":"☺ MUTLU","sad":"☹ ÜZGÜN","angry":"! KIZGIN","surprised":"? ŞAŞKIN","error":"⚠ HATA"}
         self.status.setText(labels[self.state]); self.update()
 
     def _refresh_stats(self):
@@ -54,8 +63,9 @@ class DesktopAvatar(QWidget):
         pulse = .5 + .5 * math.sin(self._tick / 7)
         bob = math.sin(self._tick / 9) * (1.5 if self.state == "idle" else 0.7)
         p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(220,80,230,int(18+22*pulse))); p.drawEllipse(5,3,158,232)
-        if not self.portrait.isNull():
-            target = self.portrait.scaled(158,232,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)
+        display_portrait = self.state_portraits.get(self.state, self.portrait)
+        if not display_portrait.isNull():
+            target = display_portrait.scaled(158,232,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)
             x = (self.width()-target.width())//2
             p.save(); p.translate(0,bob); p.drawPixmap(x,0,target); p.restore()
         # Stilize mimik katmanı: ağız animasyonu ve göz kırpma; portre varlığı korunur.
