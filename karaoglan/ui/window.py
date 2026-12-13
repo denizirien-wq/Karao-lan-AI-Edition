@@ -426,30 +426,30 @@ class MainWindow(QMainWindow):
             self.update_btn.setEnabled(True); self.update_btn.setText("⬆ Güncellemeleri denetle")
             return
         if text == "__speech_finished__":
-            self.avatar.set_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
+            self.set_character_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
             self.speech_done.set()
             return
         if text == "__voice_thinking__":
-            self.avatar.set_state("thinking"); return
+            self.set_character_state("thinking"); return
         if text == "__voice_listening__":
-            self.avatar.set_state("listening"); return
+            self.set_character_state("listening"); return
         if text == "__voice_stopped__":
             self.voice_stop = None; self.voice_thread = None; self.voice_mode = None
             self.talk_btn.setChecked(False); self.talk_btn.setText("🎙 Sürekli Dinle")
             self.wake_mode_btn.setText("🔔 Uyandırma: Kapalı")
-            self.avatar.set_state("idle")
+            self.set_character_state("idle")
             self.live_status.setText("● SİSTEM HAZIR")
             return
         if text == "__live_stopped__":
             self.live_stop = None
             self.live_thread = None
             self.live_btn.setEnabled(True); self.live_btn.setText("🔴 Gemini Live Başlat")
-            self.avatar.set_state("idle")
+            self.set_character_state("idle")
             return
         self.log.appendPlainText(text)
 
     def _ask_async(self, text: str) -> None:
-        self.add(f"Sen: {text}"); self._set_busy(True); self.avatar.set_state("thinking")
+        self.add(f"Sen: {text}"); self._set_busy(True); self.set_character_state("thinking")
         def work():
             try:
                 answer = self.assistant.handle(text)
@@ -482,7 +482,7 @@ class MainWindow(QMainWindow):
             self.wake_mode_btn.setText("🔔 Uyandırma: Açık (Karaoğlan)")
             self.add("🔔 Yerel uyandırma açık. 'Karaoğlan' de; ardından komutunu söyle. Kapatmak için düğmeye tekrar bas.")
         self.live_status.setText("● SESLİ MOD AKTİF")
-        self.avatar.set_state("listening")
+        self.set_character_state("listening")
 
         def work():
             wake_armed = False
@@ -584,7 +584,7 @@ class MainWindow(QMainWindow):
         self.live_stop = threading.Event()
         stop_event = self.live_stop
         self.live_btn.setText("⏹ Gemini Live Durdur")
-        self.avatar.set_state("listening")
+        self.set_character_state("listening")
         self.add(f"Gemini Live başlatılıyor ({model})...")
 
         def work():
@@ -640,7 +640,7 @@ class MainWindow(QMainWindow):
             rows.append(f"{labels.get(name, name)}: {state}{suffix}")
         active = getattr(router, "last_provider", None)
         active_label = labels.get(active, active) if active else "—"
-        self.provider_health_label.setText("AI SUNUCULARI\\nAktif: " + active_label + "\\n" + " | ".join(rows))
+        self.provider_health_label.setText("AI SUNUCULARI\nAktif: " + active_label + "\n" + " | ".join(rows))
 
     @Slot(str)
     def on_reply(self, answer: str) -> None:
@@ -648,7 +648,7 @@ class MainWindow(QMainWindow):
         self._refresh_provider_health()
         if answer:
             self.add(f"Karaoğlan: {answer}")
-            self.avatar.set_state("speaking")
+            self.set_character_state("speaking")
             character_for_reply = self.character
             def speak_and_reset():
                 voice = 'tr-TR-EmelNeural' if character_for_reply == 'hancock' else 'tr-TR-AhmetNeural'
@@ -658,7 +658,7 @@ class MainWindow(QMainWindow):
                 self.bridge.info.emit("__speech_finished__")
             threading.Thread(target=speak_and_reset, daemon=True).start()
         else:
-            self.avatar.set_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
+            self.set_character_state("listening" if self.voice_stop is not None and not self.voice_stop.is_set() else "idle")
             self.speech_done.set()
 
     def closeEvent(self, event) -> None:
