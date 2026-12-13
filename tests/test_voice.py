@@ -37,3 +37,12 @@ class VoiceTests(unittest.TestCase):
             self.assertIs(stt._get_local_model(), sentinel)
         finally:
             stt._LOCAL_MODEL = previous
+
+    def test_idle_local_model_can_be_released(self):
+        previous = stt._LOCAL_MODEL
+        try:
+            stt._LOCAL_MODEL = object()
+            self.assertTrue(stt.release_local_model())
+            self.assertIsNone(stt._LOCAL_MODEL)
+        finally:
+            stt._LOCAL_MODEL = previous
