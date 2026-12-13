@@ -29,6 +29,8 @@ def release_local_model() -> bool:
     with _LOCAL_MODEL_LOCK:
         if _LOCAL_MODEL is None:
             return False
+        if _LOCAL_MODEL_TIMER is not None:
+            _LOCAL_MODEL_TIMER.cancel()
         _LOCAL_MODEL = None
         _LOCAL_MODEL_TIMER = None
     import gc
