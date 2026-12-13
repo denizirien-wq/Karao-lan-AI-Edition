@@ -11,9 +11,15 @@ def tehlikeli(): runs.append("t"); return ToolResult(True, "ok")
 
 class ScriptRouter:
     def __init__(self, script): self.script, self.calls = list(script), []
+    def plan_tool(self, messages, tools):
+        self.calls.append((len(messages), len(tools)))
+        if self.script and self.script[0].tool_call:
+            return self.script.pop(0)
+        return None
     def complete(self, messages, tools): self.calls.append((len(messages), len(tools))); return self.script.pop(0)
 class AlwaysTool:
-    def complete(self, messages, tools): return Reply("", ToolCall("sistem_durumu", {})) if tools else Reply("özet", None)
+    def plan_tool(self, messages, tools): return Reply("", ToolCall("sistem_durumu", {})) if tools else None
+    def complete(self, messages, tools): return Reply("özet", None)
 class Dead:
     def complete(self, messages, tools): raise AllProvidersFailed("x")
 
