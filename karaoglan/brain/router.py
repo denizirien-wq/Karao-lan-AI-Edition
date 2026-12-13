@@ -9,8 +9,8 @@ class Router:
 
     def __init__(self, providers: list[LLMProvider]):
         self.providers = providers
-        self.speaker = next((p for p in providers if p.name == "nvidia"), None)
-        self.fallbacks = [p for p in providers if p.name in ("deepseek", "openai", "gemini", "groq")]
+        self.speaker = next((p for p in providers if p.name == "nvidia"), providers[0] if providers else None)
+        self.fallbacks = [p for p in providers if p is not self.speaker]
         self.worker = next((p for p in providers if p.name == "groq"), None)
         self.last_provider = None
         self.provider_status = {p.name: {"state": "hazır", "latency_ms": None, "error": ""} for p in providers}
@@ -19,6 +19,9 @@ class Router:
         ordered = ([self.speaker] if self.speaker else []) + self.fallbacks
         errors: list[str] = []
         for provider in ordered:
+            if getattr(provider, "api_key", "present") is None:
+                self.provider_status[provider.name] = {"state": "anahtar yok", "latency_ms": None, "error": "API anahtarı kayıtlı değil"}
+                continue
             started = time.perf_counter()
             try:
                 reply = provider.complete(messages, [])
