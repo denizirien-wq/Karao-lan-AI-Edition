@@ -126,7 +126,11 @@ class MainWindow(QMainWindow):
         right.addWidget(QLabel("✓ Yetişkin sohbet profili"))
         right.addWidget(QLabel("✓ Romantik ve samimi üslup"))
         right.addWidget(QLabel("✓ Gizli oturumda kalıcı hafıza kapalı"))
-        right.addStretch(1); right.addWidget(QLabel("ANA SOHBET  •  NVIDIA NIM")); right.addWidget(QLabel("YEDEKLER  •  OPENAI / GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
+        right.addStretch(1); right.addWidget(QLabel("ANA SOHBET  •  NVIDIA NIM")); right.addWidget(QLabel("YEDEKLER  •  DEEPSEEK / OPENAI / GEMINI")); right.addWidget(QLabel("İŞLEM MOTORU  •  GROQ"))
+        self.provider_health_label = QLabel("AI SUNUCULARI • Henüz istek yok")
+        self.provider_health_label.setWordWrap(True)
+        self.provider_health_label.setObjectName("status")
+        right.addWidget(self.provider_health_label)
         body.addLayout(right); outer.addLayout(body, 1); self.setCentralWidget(shell)
 
         self.send_btn.clicked.connect(self.on_send); self.input.returnPressed.connect(self.on_send)
@@ -163,6 +167,7 @@ class MainWindow(QMainWindow):
         self._sync_character_cards()
         for visual_state, image_path in self.state_image_paths.items():
             self.avatar.set_state_image(visual_state, image_path)
+        self._refresh_main_portrait()
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
         emotion_action = QAction("Karakter duygu görsellerini yönet...", self)
@@ -620,9 +625,27 @@ class MainWindow(QMainWindow):
         self.input.setEnabled(not busy); self.send_btn.setEnabled(not busy)
         self.talk_btn.setEnabled(True); self.wake_mode_btn.setEnabled(True)
 
+    def _refresh_provider_health(self) -> None:
+        router = getattr(self.assistant, "router", None)
+        statuses = getattr(router, "provider_status", {})
+        if not statuses:
+            return
+        labels = {"nvidia": "NVIDIA", "deepseek": "DeepSeek", "openai": "OpenAI",
+                  "gemini": "Gemini", "groq": "Groq"}
+        rows = []
+        for name, info in statuses.items():
+            state = info.get("state", "hazır")
+            latency = info.get("latency_ms")
+            suffix = f" · {latency} ms" if latency is not None else ""
+            rows.append(f"{labels.get(name, name)}: {state}{suffix}")
+        active = getattr(router, "last_provider", None)
+        active_label = labels.get(active, active) if active else "—"
+        self.provider_health_label.setText("AI SUNUCULARI\\nAktif: " + active_label + "\\n" + " | ".join(rows))
+
     @Slot(str)
     def on_reply(self, answer: str) -> None:
         self._set_busy(False)
+        self._refresh_provider_health()
         if answer:
             self.add(f"Karaoğlan: {answer}")
             self.avatar.set_state("speaking")
