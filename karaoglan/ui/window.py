@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot, QSettings, Qt
 from PySide6.QtGui import QAction, QPixmap
 from PySide6.QtWidgets import (QApplication, QInputDialog, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit,
-                               QPushButton, QHBoxLayout, QVBoxLayout, QWidget, QSystemTrayIcon, QStyle, QLabel)
+                               QPushButton, QHBoxLayout, QVBoxLayout, QWidget, QSystemTrayIcon, QStyle, QLabel, QFileDialog)
 from karaoglan.voice import stt, tts
 from karaoglan.tools import power
 from karaoglan.ui.avatar import DesktopAvatar
@@ -143,6 +143,12 @@ class MainWindow(QMainWindow):
         self.avatar_btn.clicked.connect(self.toggle_avatar)
         self.commands_btn.clicked.connect(self.open_command_center)
         self.character_settings = QSettings("HUNHAX", "KaraoglanAI")
+        self.state_image_paths = {}
+        self._current_visual_state = "idle"
+        for visual_state in ("idle", "listening", "thinking", "speaking", "happy", "sad", "angry", "surprised", "error"):
+            saved_image = self.character_settings.value("state_image_" + visual_state, "")
+            if saved_image and Path(saved_image).is_file():
+                self.state_image_paths[visual_state] = saved_image
         self.character = self.character_settings.value("character", "hancock")
         if self.character not in ("hancock", "benyamin"):
             self.character = "hancock"
@@ -155,8 +161,17 @@ class MainWindow(QMainWindow):
         self.hancock_card.clicked.connect(lambda: self.select_character("hancock"))
         self.benyamin_card.clicked.connect(lambda: self.select_character("benyamin"))
         self._sync_character_cards()
+        for visual_state, image_path in self.state_image_paths.items():
+            self.avatar.set_state_image(visual_state, image_path)
         bridge.ask.connect(self.on_confirm); bridge.reply.connect(self.on_reply); bridge.info.connect(self.add); bridge.live_text.connect(self.add)
         menu = self.menuBar().addMenu("Ayarlar")
+        emotion_action = QAction("Karakter duygu görsellerini yönet...", self)
+        emotion_action.triggered.connect(self.manage_state_images)
+        menu.addAction(emotion_action)
+        deepseek_action = QAction("DeepSeek API anahtarını kaydet...", self)
+        deepseek_action.triggered.connect(self.on_set_deepseek_key)
+        menu.addAction(deepseek_action)
+        menu.addSeparator()
         act = QAction("Sesli şifre belirle...", self); act.triggered.connect(self.on_set_passphrase); menu.addAction(act)
         nvidia_key_action = QAction("NVIDIA NIM API anahtarını kaydet...", self)
         nvidia_key_action.triggered.connect(self.on_set_nvidia_key); menu.addAction(nvidia_key_action)
@@ -302,9 +317,52 @@ class MainWindow(QMainWindow):
             self.activateWindow()
 
     def _refresh_main_portrait(self) -> None:
+        custom = self.state_image_paths.get(self._current_visual_state)
         name = "boa_secretary.png" if self.character == "hancock" else "benyamin.svg"
-        pixmap = QPixmap(str(Path(__file__).with_name(name)))
+        pixmap = QPixmap(custom) if custom and Path(custom).is_file() else QPixmap(str(Path(__file__).with_name(name)))
         self.main_portrait.setPixmap(pixmap.scaled(self.main_portrait.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
+    def set_character_state(self, state: str) -> None:
+        self._current_visual_state = state
+        self.avatar.set_state(state)
+        self._refresh_main_portrait()
+
+    def manage_state_images(self) -> None:
+        states = [("idle", "Bekliyor"), ("listening", "Dinliyor"), ("thinking", "Düşünüyor"),
+                  ("speaking", "Konuşuyor"), ("happy", "Mutlu"), ("sad", "Üzgün"),
+                  ("angry", "Kızgın"), ("surprised", "Şaşkın"), ("error", "Hata")]
+        labels = [f"{label} ({key})" for key, label in states]
+        selected, ok = QInputDialog.getItem(self, "Karakter duygu görselleri",
+                                             "Görsel eklemek istediğin durumu seç:", labels, 0, False)
+        if not ok: return
+        state = states[labels.index(selected)][0]
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Karakter görseli seç", "", "Görseller (*.png *.jpg *.jpeg *.webp)")
+        if not path: return
+        image = QPixmap(path)
+        if image.isNull():
+            QMessageBox.warning(self, "Görsel", "Seçilen görsel açılamadı.")
+            return
+        self.state_image_paths[state] = path
+        self.character_settings.setValue("state_image_" + state, path)
+        self.avatar.set_state_image(state, path)
+        if self._current_visual_state == state:
+            self._refresh_main_portrait()
+        QMessageBox.information(self, "Karakter görselleri", f"{selected} görseli kaydedildi.")
+
+    @Slot()
+    def on_set_deepseek_key(self) -> None:
+        key, ok = QInputDialog.getText(self, "DeepSeek API", "DeepSeek API anahtarını gir:",
+                                       QLineEdit.Password)
+        if not ok or not key.strip(): return
+        try:
+            set_secret("deepseek", key.strip())
+            QMessageBox.information(
+                self, "DeepSeek",
+                "Anahtar Windows anahtar deposuna kaydedildi. DeepSeek yeni oturumlarda NVIDIA sonrasında yedek olarak kullanılacak. API kullanımı ücretlidir."
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "DeepSeek", f"Anahtar kaydedilemedi: {exc}")
 
     def select_character(self, character: str) -> None:
         self.character = character if character in ("hancock", "benyamin") else "hancock"
