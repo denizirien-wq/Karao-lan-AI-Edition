@@ -10,7 +10,7 @@ class FakeKeyring:
 class ConfigTests(unittest.TestCase):
     def test_default_provider_order(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(config.load_settings(Path(d)).provider_order, ["gemini", "groq"])
+            self.assertEqual(config.load_settings(Path(d)).provider_order, ["nvidia", "openai", "gemini", "groq"])
     def test_default_groq_model_is_gpt_oss_20b(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(config.load_settings(Path(d)).models["groq"], "openai/gpt-oss-20b")
