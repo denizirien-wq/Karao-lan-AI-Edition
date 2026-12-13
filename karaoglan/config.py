@@ -16,6 +16,7 @@ class Settings:
     models: dict[str, str] = field(default_factory=lambda: {
         "nvidia": "nvidia/nemotron-3.5-bolt-e4b",
         "openai": "gpt-4.1-mini",
+        "deepseek": "deepseek-flash",
         "gemini": "gemini-flash-latest",
         "gemini_live": "gemini-3.1-flash-live-preview",
         "groq": "openai/gpt-oss-20b",
