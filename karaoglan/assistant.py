@@ -7,7 +7,7 @@ from karaoglan.memory import MemoryStore
 
 MAX_TOOL_HOPS = 3
 MAX_HISTORY = 20
-OFFLINE = "Şu an Gemini'ye ulaşamıyorum. İnternetini ve Gemini API anahtarını kontrol eder misin."
+OFFLINE = "Şu anda yapılandırılmış sohbet sağlayıcılarına bağlanamıyorum. İnternet bağlantını ve API anahtarlarını kontrol eder misin."
 
 
 class Assistant:
@@ -97,15 +97,15 @@ class Assistant:
                 self.history.append(Message("assistant", f"[Groq araç planı] {planned.tool_call.name} {planned.tool_call.args}"))
                 self.history.append(Message("tool", result.text))
                 instructions.append(
-                    "Groq işlem planlayıcısının serbest metnini kullanıcıya aktarma. Yalnızca araç sonucuna dayan. "
+                    "Araç planlayıcısının serbest metnini kullanıcıya aktarma. Yalnızca araç sonucuna dayan. "
                     "Araç başarılı olmadıysa işlemin tamamlandığını söyleme."
                 )
                 continue
             if self.last_worker_error:
                 instructions.append(
-                    "Groq arka plan işlem motoru şu anda kullanılamıyor. Bilgisayarda işlem yapıldığını iddia etme; "
+                    "Araç planlayıcıları şu anda kullanılamıyor. Bilgisayarda işlem yapıldığını iddia etme; "
                     "işlemin gerçekleştirilemediğini açıkça söyle. Groq hata ayrıntısını kullanıcıya okuma."
                 )
-            # Gemini tek konuşma/yanıt motorudur.
+            # Router, yapılandırılmış sıraya göre uygun sohbet sağlayıcısına geçer.
             return self.router.complete([Message("system", "\n".join(instructions))] + self.history, []).text
         return self.router.complete([Message("system", "\n".join(instructions))] + self.history, []).text or "İşlem tamamlandı."
