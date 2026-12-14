@@ -7,7 +7,7 @@ from karaoglan.memory import MemoryStore
 
 MAX_TOOL_HOPS = 3
 MAX_HISTORY = 20
-OFFLINE = "Şu anda yapılandırılmış sohbet sağlayıcılarına bağlanamıyorum. İnternet bağlantını ve API anahtarlarını kontrol eder misin."
+OFFLINE = "Şu anda sohbet sağlayıcılarına ulaşamıyorum. İnternet bağlantını ve API anahtarlarını kontrol eder misin."
 
 
 class Assistant:
